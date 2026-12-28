@@ -1,0 +1,37 @@
+Package: autoJSDM
+Type: Package
+Title: Fast Generalised and Opportunistic Joint Species Distribution Modelling
+Version: 0.1.0
+Date: 2026-12-28
+Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
+                  email = "tom.wenseleers@kuleuven.be")
+Description: Fast R/C++17 OpenMP framework for frequentist penalised-likelihood
+    Joint Species Distribution Modelling (JSDM) with automatic latent-dimension
+    selection and calibrated frequentist inference. Unifies standard
+    perfect-detection JSDMs (presence-absence Bernoulli-logit, count Poisson
+    and Negative Binomial NB2, continuous Gaussian, and Gamma with native NA
+    support, environmental covariates, species traits, and phylogenetic partial
+    pooling) with massive-scale spatiotemporal site-occupancy JSDMs for
+    opportunistically collected citizen-science checklists. Implements exact
+    monotone occupancy-detection EM accelerated by joint observed-likelihood
+    Newton updates, cyclic phenology splines, smooth interannual trends,
+    B-spline projected spatial and spatiotemporal Gaussian-process latent
+    factors, grouped observer-species detection latent factors, REML
+    trait-phylogeny partial pooling, Fisher-calibrated automatic rank selection
+    (prediction and support criteria), exact marginalized-likelihood Louis and
+    site-clustered Huber-White sandwich confidence intervals, and exact
+    finite-sample split-sample Universal Inference (FWER and e-BH FDR).
+URL: https://tomwenseleers.github.io/autoJSDM/,
+    https://github.com/tomwenseleers/autoJSDM
+BugReports: https://github.com/tomwenseleers/autoJSDM/issues
+License: GPL (>= 2)
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: Rcpp, stats, utils, parallel, splines, mgcv
+LinkingTo: Rcpp
+Suggests: ape, ggplot2, testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
+VignetteBuilder: knitr
+SystemRequirements: C++17, OpenMP (optional)
+NeedsCompilation: yes
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2

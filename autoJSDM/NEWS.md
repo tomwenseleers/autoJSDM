@@ -1,0 +1,11 @@
+# autoJSDM 0.1.0
+
+* Initial release of **autoJSDM**: a fast, zero-warning R/C++17 OpenMP framework for frequentist penalised-likelihood Joint Species Distribution Modelling (JSDM) with automatic latent-dimension selection and calibrated frequentist inference.
+* **Unified Standard & Site-Occupancy JSDMs (`jsdm()`, `occ_jsdm()`, `prep_opportunistic_data()`):**
+  * Standard (perfect-detection) JSDMs supporting Bernoulli-logit, Poisson-log, Negative Binomial (NB2), Gaussian, and Gamma responses with native `NA` missing-value handling, environmental covariates, fourth-corner species traits, REML phylogenetic partial pooling (Pagel's $\rho$), and B-spline projected spatial GP decomposition.
+  * Massive-scale spatiotemporal site-occupancy JSDMs for opportunistically collected citizen-science checklists, implementing exact monotone occupancy-detection EM accelerated by joint $2 \times 2$ marginalized-likelihood intercept Newton updates, cyclic phenology B-splines, smooth interannual trends, B-spline projected spatial and spatiotemporal GP latent factors, grouped observer-species detection factors, and direct ingestion of Fajgenblat et al. (2025) `datalist` objects.
+* **Automatic Latent-Dimension Selection:** Fisher-information penalised deviance selection across spatial GP, observer-detection, and spatiotemporal latent spaces (`ic = "prediction"`, `"support"`, or `"bic"`), eliminating manual rank grids and cross-validation.
+* **Calibrated Frequentist Inference (`confint()`, `validate_jsdm()`):**
+  * Exact marginalized-likelihood observed information (Louis missing-information correction) paired with site-clustered Huber--White sandwich covariance for environmental and detection slopes, plus finite-species Student-$t$ confidence intervals for fourth-corner trait effects.
+  * Exact finite-sample split-sample Universal Inference (Wasserman, Ramdas & Balakrishnan, 2020) with weighted Bonferroni (`control = "FWER"`) and weighted e-BH (`control = "FDR"`) multiplicity control evaluated directly on the exact marginalized occupancy or GLM log-likelihood.
+* **Fast Ecological Predictions & Visualisations:** `predict_occupancy()`, `predict_richness()`, `predict_phenology()`, `predict_trends()`, `species_associations()`, and `plot.autoJSDM()` (`"associations"`, `"effects"`, `"traits"`, `"phenology"`, `"observer"`, `"trends"`).

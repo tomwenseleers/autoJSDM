@@ -1,0 +1,126 @@
+---
+title: "Getting Started with autoJSDM"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting Started with autoJSDM}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5, fig.height = 5)
+```
+
+## Overview
+
+**autoJSDM** provides a unified, multithreaded R/C++17 OpenMP framework for frequentist penalised-likelihood **Joint Species Distribution Modelling (JSDM)** with **automatic latent-dimension selection** and **calibrated frequentist inference**. It covers both:
+
+1. **Standard (perfect-detection) JSDMs** (`jsdm()`) for presence-absence (`"binomial"`), abundance counts (`"poisson"`, `"nb"`), continuous biomass/cover (`"gaussian"`), and positive measurements (`"gamma"`), with native `NA` missing-value handling, fourth-corner species traits, REML phylogenetic partial pooling (Pagel's $\rho$), and B-spline projected spatial Gaussian-process (GP) latent factors.
+2. **Opportunistic spatiotemporal site-occupancy JSDMs** (`occ_jsdm()`) for massive citizen-science checklist archives (e.g., GBIF, iNaturalist, eBird, Waarnemingen.be), explicitly modelling imperfect detection, cyclic seasonal phenology, observer-species detection biases, environmental niches, trait-phylogeny partial pooling, interannual occupancy trends, and spatial/spatiotemporal residual co-occurrence.
+
+## 1. Standard Multi-Family JSDM
+
+We simulate a 100-site × 18-species presence-absence community with 3 environmental covariates, 2 species traits, a phylogenetic correlation matrix, spatial coordinates, and 2 spatially structured residual co-occurrence factors.
+
+```{r std-jsdm}
+library(autoJSDM)
+
+sim <- sim_jsdm(
+  n_sites = 100, n_species = 18, n_covs = 3, n_traits = 2,
+  k_latent = 2, family = "binomial", phylo_signal = 0.4,
+  spatial_signal = 0.75, seed = 101
+)
+
+# Introduce 5% missing observations (handled natively without imputation)
+Y_obs <- sim$Y
+set.seed(102)
+Y_obs[sample.int(length(Y_obs), round(0.05 * length(Y_obs)))] <- NA
+
+fit <- jsdm(
+  Y = Y_obs, X = sim$X, family = "binomial",
+  traits = sim$traits, phylo = sim$phylo, coords = sim$coords,
+  ic = "prediction", max_rank = 5, ncores = 2
+)
+print(fit)
+```
+
+We can inspect calibrated 95% Huber--White sandwich confidence intervals for species environmental responses, fourth-corner trait-environment interactions (with finite-species Student-$t$ calibration), and compare recovered slopes and residual co-occurrence against ground truth:
+
+```{r std-check}
+ci_env <- confint(fit, parm = "occupancy", level = 0.95)
+head(ci_env, 8)
+
+ci_tr <- confint(fit, parm = "traits", level = 0.95)
+ci_tr[ci_tr$significant, ]
+
+cat(sprintf("Environmental slope correlation: r = %.3f\n",
+            cor(as.numeric(fit$beta[-1, ]), as.numeric(sim$truth$beta[-1, ]))))
+cat(sprintf("Residual association correlation: r = %.3f\n",
+            cor(as.numeric(species_associations(fit)), as.numeric(sim$truth$R_sp))))
+```
+
+Count communities (`family = "poisson"` or `"nb"` with automatic dispersion profiling) and continuous measurements (`family = "gaussian"` or `"gamma"`) work with the exact same syntax:
+
+```{r std-nb}
+sim_nb <- sim_jsdm(n_sites = 90, n_species = 15, k_latent = 2, family = "nb", seed = 103)
+fit_nb <- jsdm(sim_nb$Y, X = sim_nb$X, family = "nb", max_rank = 4, ncores = 2)
+fit_nb
+```
+
+## 2. Opportunistic Spatiotemporal Site-Occupancy JSDM
+
+When data arrive as opportunistic citizen-science checklists collected across multiple years, weeks, and observers, ignoring imperfect detection underestimates true occupancy and creates spurious positive population trends whenever observer effort grows over time. Supplying visit metadata (`site`, `year`, `week`, `observer`, `X_det`) automatically engages `occ_jsdm()`'s exact monotone occupancy-detection EM engine accelerated by joint $2 \times 2$ marginalized-likelihood Newton intercept updates.
+
+```{r occ-jsdm}
+sim_o <- sim_opportunistic_jsdm(
+  n_sites = 90, n_years = 6, n_species = 16,
+  n_observers = 25, n_visits = 1800,
+  k_latent = 2, k_obs = 2, mean_det_logit = -0.6, seed = 201
+)
+
+# Split visits 75/25 for exact finite-sample Universal Inference validation
+set.seed(202)
+idx_tr <- sample.int(nrow(sim_o$Y), floor(0.75 * nrow(sim_o$Y)))
+idx_va <- setdiff(seq_len(nrow(sim_o$Y)), idx_tr)
+
+dat_tr <- prep_opportunistic_data(
+  sim_o$Y[idx_tr, ],
+  site = sim_o$visit_meta$site[idx_tr], year = sim_o$visit_meta$year[idx_tr],
+  week = sim_o$visit_meta$week[idx_tr], observer = sim_o$visit_meta$observer[idx_tr],
+  X_occ = sim_o$X_occ, X_det = sim_o$X_det[idx_tr, , drop = FALSE],
+  traits = sim_o$traits, phylo = sim_o$phylo, coords = sim_o$coords,
+  n_sites = sim_o$n_sites, n_years = sim_o$n_years,
+  n_weeks = sim_o$n_weeks, n_observers = sim_o$n_observers
+)
+dat_va <- prep_opportunistic_data(
+  sim_o$Y[idx_va, ],
+  site = sim_o$visit_meta$site[idx_va], year = sim_o$visit_meta$year[idx_va],
+  week = sim_o$visit_meta$week[idx_va], observer = sim_o$visit_meta$observer[idx_va],
+  X_occ = sim_o$X_occ, X_det = sim_o$X_det[idx_va, , drop = FALSE],
+  coords = sim_o$coords, n_sites = sim_o$n_sites, n_years = sim_o$n_years,
+  n_weeks = sim_o$n_weeks, n_observers = sim_o$n_observers
+)
+
+fit_o <- occ_jsdm(dat_tr, max_rank = 4, max_obs_rank = 4, max_em = 24, ncores = 2)
+print(fit_o)
+```
+
+### Exact Finite-Sample Split-Sample Universal Inference
+
+`validate_jsdm()` evaluates exact likelihood-ratio e-values directly on the held-out validation visits' marginalized occupancy likelihood, guaranteeing finite-sample FWER (weighted Bonferroni) or FDR (weighted e-BH) control without asymptotic approximations:
+
+```{r occ-ui}
+validate_jsdm(fit_o, dat_va, alpha = 0.05, control = "FWER")
+```
+
+### Predictions & Diagnostics
+
+```{r occ-pred}
+psi_hat <- predict_occupancy(fit_o)
+rich <- predict_richness(fit_o)
+cat(sprintf("Occupancy probability correlation vs truth: r = %.3f\n",
+            cor(as.numeric(psi_hat), as.numeric(sim_o$truth$psi))))
+cat(sprintf("Mean site richness across years: %.2f species\n", mean(rich$mean_richness)))
+```
+
+See the companion articles for the full **112,576-visit Flanders Odonata** analysis (`vignette("opportunistic-odonata")`) and **frequentist coverage & bias benchmarks** (`vignette("inference-and-benchmarks")`).

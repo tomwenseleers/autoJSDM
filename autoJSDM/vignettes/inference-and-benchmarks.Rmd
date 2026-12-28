@@ -1,0 +1,60 @@
+---
+title: "Frequentist Coverage, Imperfect-Detection Bias & Automatic Rank Benchmarks"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Frequentist Coverage, Imperfect-Detection Bias & Automatic Rank Benchmarks}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+## Statistical Calibration Goals
+
+Bayesian hierarchical JSDMs (such as Stan HMC or Gibbs-sampled HMSC) report posterior credible intervals whose frequentist coverage depends directly on prior hyperparameters and may undercover or overcover under model misspecification or low detection probabilities. Conversely, naive presence-absence JSDMs that collapse opportunistic checklists into site-year detections ignore imperfect detection altogether—severely biasing both occupancy estimates and temporal trends whenever survey effort varies across space or time.
+
+**autoJSDM** addresses both limitations within a unified frequentist penalised-likelihood framework:
+
+1. **Exact Marginalized Observed Information (Louis Correction) + Site-Clustered Huber--White Sandwich CIs:** For site-occupancy JSDMs, `occ_sandwich_cov_cpp()` differentiates the exact marginalized occupancy log-likelihood analytically, explicitly incorporating the Louis missing-information correction and cross-block occupancy-detection coupling $H_{od}$, then combines it with site-clustered empirical score outer products.
+2. **Fisher-Calibrated Automatic Latent-Dimension Selection:** Forward-and-prune selection calibrates every added latent axis (spatial GP, observer-detection, or spatiotemporal) against its exact local Fisher energy using either Gavish--Donoho / BBP prediction risk (`ic = "prediction"`), finite-sample Gordon operator-norm control (`ic = "support"`), or BIC (`ic = "bic"`).
+3. **Exact Finite-Sample Split-Sample Universal Inference (`validate_jsdm()`):** Evaluates exact likelihood-ratio e-values on held-out sites or visits directly on the marginalized occupancy likelihood, guaranteeing $\text{FWER} \le \alpha$ (weighted Bonferroni) or $\text{FDR} \le \alpha$ (weighted e-BH) for any sample size and non-regular latent structure.
+
+## 20-Replicate Monte Carlo Benchmark Summary
+
+All results below are generated directly by `benchmarks/01_coverage_and_bias.R` (20 independent replicates, 4 OpenMP threads; mean fit time per 2,800-visit × 18-species × 6-year spatiotemporal occupancy JSDM = **0.41 s**).
+
+### 1. Empirical 95% Frequentist Confidence Interval Coverage
+
+| Model & Parameter Block | Observed / Louis Info | Site-Clustered Sandwich | Target Nominal |
+| :--- | :---: | :---: | :---: |
+| Standard Binomial JSDM ($\beta$) | **94.6%** | **95.3%** | 95.0% |
+| Occupancy JSDM environmental slopes ($\beta_{\text{occ}}$) | **95.2%** | **95.6%** | 95.0% |
+| Occupancy JSDM detection slopes ($\beta_{\text{det}}$) | **93.6%** | **93.6%** | 95.0% |
+| Fourth-corner trait-environment matrix ($G$, Student-$t$) | **90.0%** | --- | 95.0% |
+| Naive JSDM (ignores imperfect detection) | --- | **68.4%** | 95.0% |
+
+### 2. Imperfect-Detection Bias Removal Under Rising Citizen-Science Effort
+
+In citizen-science archives, volunteer visit counts typically increase over time (simulated here with a 2.5× effort rise across 6 years while true species occupancy declines modestly on average). Naive JSDMs mistake increasing visit frequency for rising species occupancy, whereas `occ_jsdm()` cleanly isolates detection from true occupancy:
+
+| Accuracy Metric | `autoJSDM::occ_jsdm()` | Naive Presence-Absence JSDM |
+| :--- | :---: | :---: |
+| Environmental slope correlation $r(\hat{\beta}, \beta^*)$ | **0.991** | 0.982 |
+| Environmental slope RMSE | **0.113** | 0.242 (2.1× worse) |
+| Mean occupancy bias ($\bar{\hat{\psi}} - \bar{\psi}^*$) | **-0.001** | -0.080 |
+| Interannual trend bias under effort boom (logit/yr) | **-0.004** | **+0.197** (spurious growth!) |
+
+### 3. Automatic Latent-Dimension Recovery & Universal Inference
+
+| Evaluation Task | Target / Truth | Observed Result (20 Replicates) |
+| :--- | :---: | :---: |
+| Null spatial rank (`ic = "support"` / `"prediction"`) | $k = 0$ | **0.00** / **0.00** (0% false factors) |
+| Null observer rank (`ic = "support"` / `"prediction"`) | $k = 0$ | **0.00** / **0.00** (0% false factors) |
+| Signal spatial rank (`ic = "prediction"`) | $k = 2$ | **1.95** (19/20 exact; $r(\hat{R}_{\text{sp}}, R^*) = 0.889$) |
+| Signal observer rank (`ic = "prediction"`) | $k = 2$ | **2.00** (20/20 exact!) |
+| Universal Inference empirical null FWER ($\alpha = 0.05$) | $\le 5.0\%$ | **0.0%** (0/20 false rejections) |
+| Universal Inference confirmation power (Env / Phen / Sp / Obs) | High | **100% / 100% / 100% / 100%** |
+
+![Four-panel Monte Carlo benchmark figure](figures/fig1_simulation_benchmarks.png)
