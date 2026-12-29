@@ -9,27 +9,55 @@ validate_jsdm(
   newdata,
   tests = NULL,
   alpha = 0.05,
-  control = c("FWER", "FDR")
+  control = c("FWER", "FDR"),
+  null_mode = c("refit", "train_refit", "fixed"),
+  train_data = NULL,
+  max_null_iter = 80L
 )
 }
 \arguments{
 \item{object}{A frozen \code{"autoJSDM"} fit trained strictly on an
 independent training split.}
 
-\item{newdata}{For standard JSDM: an \code{N_val x S} response matrix on the
-same sites (independent replicate) or a list \code{list(Y = ..., X = ...,
-coords = ...)}. For occupancy JSDM: an independent \code{"autoJSDM_data"}
-validation split (e.g., held-out visits on the same sites/observers or
-held-out sites with covariates and spatial coordinates).}
+\item{newdata}{For standard JSDM: an \code{N_val x S} response matrix or a
+list \code{list(Y = ..., X = ..., coords = ...)}. For occupancy JSDM: an
+independent \code{"autoJSDM_data"} validation split (use
+\code{split_opportunistic_data(..., by = "site")} for occupancy tests).}
 
-\item{tests}{Character vector of model blocks/components to test: any subset
-of \code{c("spatial_factors", "observer_factors", "env", "temporal",
-"phenology", "spatiotemporal_factors")} (defaults to all fitted blocks).}
+\item{tests}{Character vector of model blocks to test: any subset of
+\code{c("env", "temporal", "phenology", "spatial_factors",
+"observer_factors", "spatiotemporal_factors")} (defaults to fitted blocks).}
 
 \item{alpha}{Target FWER or FDR level in \code{(0, 1)} (default \code{0.05}).}
 
 \item{control}{Multiplicity adjustment: \code{"FWER"} (weighted Bonferroni)
 or \code{"FDR"} (weighted e-BH).}
+
+\item{null_mode}{Null-model construction mode:
+\itemize{
+  \item \code{"refit"} (default): exact finite-sample composite-null
+    Universal Inference (Wasserman, Ramdas & Balakrishnan, 2020), refitting
+    the composite-null MLE \eqn{\hat{\theta}_{0,\mathrm{val}}} directly on
+    \code{newdata}. Guarantees \eqn{\mathbb{E}_{H_0}[E] \le 1} for every
+    finite sample size, though power can be conservative when the number of
+    nuisance parameters is large relative to the validation split size.
+  \item \code{"train_refit"}: site-split out-of-sample predictive validation
+    requiring \code{train_data}. Refits the reduced null model
+    \eqn{\hat{\theta}_{0,\mathrm{train}}} strictly on \code{train_data}
+    (putting full and null models on identical regularisation footing) and
+    evaluates independent per-site GH-marginalized log-likelihood
+    differences \eqn{\Delta_s = \ell_s(\hat{\theta}_1) - \ell_s(\hat{\theta}_{0,\mathrm{train}})}
+    on held-out sites in \code{newdata} via a one-sided site-clustered
+    paired \emph{t}-test (Bonferroni FWER / BH FDR).
+  \item \code{"fixed"}: simple-null fixed deletion without refitting
+    nuisances (valid only under orthogonal point nulls).
+}}
+
+\item{train_data}{Optional \code{"autoJSDM_data"} training split (required
+when \code{null_mode = "train_refit"}).}
+
+\item{max_null_iter}{Maximum L-BFGS iterations when refitting each reduced
+null model (default \code{80L}).}
 }
 \value{
 A \code{data.frame} with one row per tested component/block containing
@@ -37,12 +65,23 @@ A \code{data.frame} with one row per tested component/block containing
   \code{threshold}, and \code{confirmed}.
 }
 \description{
-Confirm fitted latent co-occurrence factors, observer-behaviour factors,
-phenology, environmental predictors, or interannual trends on an independent
-validation dataset using Universal Inference e-values
-(Wasserman, Ramdas & Balakrishnan, 2020) with weighted Bonferroni
+Confirm fitted environmental covariates, interannual trends, seasonal
+phenology, spatial latent factors, or observer-behaviour factors on an
+independent validation split using composite-null Universal Inference
+e-values (Wasserman, Ramdas & Balakrishnan, 2020) with weighted Bonferroni
 (\code{control = "FWER"}) or weighted e-BH (\code{control = "FDR"},
 Wang & Ramdas, 2022) multiplicity control.
+}
+\details{
+Under \code{null_mode = "refit"} (the default, required for valid composite-null
+error control), the null MLE \eqn{\hat{\theta}_{0,\mathrm{val}}} is refitted
+directly on \code{newdata} for every tested hypothesis \eqn{H_0}, yielding
+exact composite-null e-values
+\eqn{E = \mathcal{L}_{\mathrm{val}}(\hat{\theta}_1) / \mathcal{L}_{\mathrm{val}}(\hat{\theta}_{0,\mathrm{val}})}.
+For occupancy hypotheses (\code{"env"}, \code{"temporal"},
+\code{"spatial_factors"}, \code{"spatiotemporal_factors"}), \code{newdata}
+must come from independent held-out sites (see \code{\link{split_opportunistic_data}}
+with \code{by = "site"}); a warning is issued if sites overlap with training.
 }
 \references{
 Wasserman, Ramdas and Balakrishnan (2020), Universal inference,

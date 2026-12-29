@@ -14,6 +14,8 @@ sim_jsdm(
   family = c("binomial", "poisson", "nb", "gaussian"),
   phylo_signal = 0.4,
   spatial_signal = 0.7,
+  spatial_cov_corr = 0,
+  zero_env = FALSE,
   seed = NULL
 )
 
@@ -29,6 +31,9 @@ sim_opportunistic_jsdm(
   k_obs = 2L,
   phylo_signal = 0.35,
   spatial_signal = 0.75,
+  spatial_cov_corr = 0,
+  site_re_sd = 0,
+  zero_env = FALSE,
   mean_det_logit = -0.8,
   seed = NULL
 )
@@ -51,6 +56,14 @@ sim_opportunistic_jsdm(
 
 \item{spatial_signal}{True spatial signal fraction of latent factors in \code{[0, 1]} (default \code{0.7}).}
 
+\item{spatial_cov_corr}{Fraction of environmental covariate variance that is
+spatially autocorrelated (in \code{[0, 1]}, default \code{0}; set e.g.
+\code{0.6} to simulate spatial confounding between covariates and latent
+spatial factors).}
+
+\item{zero_env}{Logical; set all non-intercept environmental slopes to zero
+(useful for null-environment Universal Inference benchmarks; default \code{FALSE}).}
+
 \item{seed}{Optional RNG seed.}
 
 \item{n_years}{Number of years for \code{sim_opportunistic_jsdm()} (default \code{6L}).}
@@ -60,6 +73,10 @@ sim_opportunistic_jsdm(
 \item{n_visits}{Total number of opportunistic visits across sites and years (default \code{1500L}).}
 
 \item{k_obs}{Number of true observer-species detection latent factors (default \code{2L}).}
+
+\item{site_re_sd}{Standard deviation of persistent species-specific
+unstructured site/waterbody random effects shared across years in
+\code{sim_opportunistic_jsdm()} (default \code{0}).}
 
 \item{mean_det_logit}{Baseline mean detection logit (default \code{-1.0},
 corresponding to ~27\% detection probability at peak phenology).}

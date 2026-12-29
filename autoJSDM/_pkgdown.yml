@@ -54,6 +54,7 @@ reference:
   contents:
   - jsdm
   - prep_opportunistic_data
+  - split_opportunistic_data
   - autoJSDM_methods
 - title: Frequentist Inference, Universal Validation & Predictions
   desc: Calibrated Louis + site-clustered Huber-White sandwich CIs, exact finite-sample Universal Inference (FWER and e-BH FDR), residual association matrices, and regional occupancy/richness extrapolation.

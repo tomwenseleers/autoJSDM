@@ -19,16 +19,20 @@ jsdm(
   X_det = NULL,
   ic = c("prediction", "support", "bic"),
   alpha = 0.05,
-  max_rank = 6L,
-  max_obs_rank = 4L,
+  max_rank = 8L,
+  max_obs_rank = 6L,
   max_st_rank = 0L,
-  n_spatial_knots = 8L,
+  n_spatial_knots = 10L,
   n_phenology_knots = 10L,
   partial_pooling = TRUE,
   spatial_smooth = TRUE,
   temporal_trends = TRUE,
-  max_em = 35L,
-  tol = 1e-04,
+  site_re = NULL,
+  use_lbfgs = TRUE,
+  max_em = 10L,
+  max_lbfgs = 200L,
+  n_outer_reml = 3L,
+  tol = 1e-06,
   ncores = NULL,
   verbose = FALSE,
   ...
@@ -47,16 +51,20 @@ occ_jsdm(
   coords = NULL,
   ic = c("prediction", "support", "bic"),
   alpha = 0.05,
-  max_rank = 6L,
-  max_obs_rank = 4L,
+  max_rank = 8L,
+  max_obs_rank = 6L,
   max_st_rank = 0L,
-  n_spatial_knots = 8L,
+  n_spatial_knots = 10L,
   n_phenology_knots = 10L,
   partial_pooling = TRUE,
   spatial_smooth = TRUE,
   temporal_trends = TRUE,
-  max_em = 35L,
-  tol = 1e-04,
+  site_re = NULL,
+  use_lbfgs = TRUE,
+  max_em = 10L,
+  max_lbfgs = 200L,
+  n_outer_reml = 3L,
+  tol = 1e-06,
   ncores = NULL,
   verbose = FALSE,
   ...
@@ -80,11 +88,10 @@ for both occupancy and detection.}
 trait-environment partial pooling across species.}
 
 \item{phylo}{Optional \code{ape::phylo} tree or \code{S x S} phylogenetic
-correlation matrix for phylogenetic partial pooling and Pagel's \eqn{\rho}
-estimation.}
+correlation matrix for phylogenetic partial pooling and Pagel's \eqn{\rho}.}
 
-\item{coords}{Optional \code{N_sites x 2} spatial coordinates for B-spline
-projected spatial (and spatiotemporal) GP latent factors.}
+\item{coords}{Optional \code{N_sites x 2} spatial coordinates for REML-tuned
+B-spline projected spatial (and spatiotemporal) smooth latent factors.}
 
 \item{site}{Optional visit-level site index triggering site-occupancy mode.}
 
@@ -104,30 +111,42 @@ operator-norm control at level \code{alpha}), or \code{"bic"}.}
 
 \item{alpha}{Significance level for \code{ic = "support"} (default \code{0.05}).}
 
-\item{max_rank}{Maximum spatial/site latent co-occurrence factors (default \code{6L}).}
+\item{max_rank}{Maximum spatial/site latent co-occurrence factors (default \code{8L}).}
 
-\item{max_obs_rank}{Maximum observer-species detection factors (default \code{4L}).}
+\item{max_obs_rank}{Maximum observer-species detection factors (default \code{6L}).}
 
-\item{max_st_rank}{Maximum spatiotemporal latent factors (default \code{0L};
-set \code{> 0} to enable 3-D spatiotemporal B-spline factors).}
+\item{max_st_rank}{Maximum spatiotemporal latent factors (default \code{0L}).}
 
-\item{n_spatial_knots}{1-D B-spline knot count per spatial axis (default \code{8L}).}
+\item{n_spatial_knots}{1-D B-spline knot count per spatial axis (default \code{10L}).}
 
 \item{n_phenology_knots}{Cyclic spline knots for phenology (default \code{10L}).}
 
-\item{partial_pooling}{Logical; apply REML Empirical-Bayes trait + phylogeny
-partial pooling across species slopes (default \code{TRUE}).}
+\item{partial_pooling}{Logical; apply REML phylogenetic meta-regression trait
++ phylogeny partial pooling across species slopes (default \code{TRUE}).}
 
-\item{spatial_smooth}{Logical; decompose site latent factors into smooth
-spatial B-spline GP + unstructured site components when \code{coords} is
-supplied (default \code{TRUE}).}
+\item{spatial_smooth}{Logical; use REML-tuned 2-D B-spline projected spatial
+latent factors when \code{coords} is supplied (default \code{TRUE}).}
 
 \item{temporal_trends}{Logical; fit smooth species-specific interannual trends
 when \code{n_years >= 2} (default \code{TRUE}).}
 
-\item{max_em}{Maximum occupancy-detection EM iterations (default \code{35L}).}
+\item{site_re}{Logical; include persistent species-specific site/waterbody
+random effects \eqn{r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)} integrated
+out by exact 9-point Gauss--Hermite quadrature in site-occupancy mode
+(default \code{TRUE} when \code{n_years >= 2}).}
 
-\item{tol}{Relative log-likelihood convergence tolerance (default \code{1e-4}).}
+\item{use_lbfgs}{Logical; refine occupancy models to full convergence using
+compiled C++17 OpenMP L-BFGS on the exact marginalized log-likelihood
+(default \code{TRUE}).}
+
+\item{max_em}{Maximum warm-start EM iterations (default \code{10L}).}
+
+\item{max_lbfgs}{Maximum L-BFGS iterations in the final polish (default \code{200L}).}
+
+\item{n_outer_reml}{Number of outer REML hyperparameter update rounds
+(default \code{3L}).}
+
+\item{tol}{Relative objective convergence tolerance (default \code{1e-6}).}
 
 \item{ncores}{Number of OpenMP threads (default \code{max(1L, parallel::detectCores() \%/\% 2L)}).}
 
@@ -139,21 +158,23 @@ when \code{n_years >= 2} (default \code{TRUE}).}
 An object of class \code{"autoJSDM"}.
 }
 \description{
-Fit either a **standard (perfect-detection) JSDM** (presence-absence
-Bernoulli-logit, count Poisson or Negative Binomial NB2, Gaussian, or Gamma
-with native missing-value support) or a **spatiotemporal site-occupancy JSDM**
-for opportunistically collected citizen-science checklists (disentangling
-imperfect detection, cyclic seasonal phenology, observer-species reporting
-latent factors, environmental covariates, trait-phylogeny partial pooling,
-interannual trends, and spatial/spatiotemporal co-occurrence latent factors).
+Fit either a **standard (perfect-detection) JSDM** (Bernoulli-logit,
+Poisson-log, Negative Binomial NB2, Gaussian, or Gamma with native missing
+values) or a **spatiotemporal site-occupancy JSDM** for opportunistically
+collected citizen-science checklists.
 }
 \details{
-All latent factor dimensions are selected automatically via a
-Fisher-information penalised likelihood criterion (\code{ic = "prediction"},
-\code{"support"}, or \code{"bic"}), paired with calibrated observed-information
-(Louis missing-information) and site-clustered Huber--White sandwich 95\%
-confidence intervals and exact finite-sample Universal Inference
-(\code{\link{validate_jsdm}}).
+Site-occupancy mode integrates out both latent site-year presence
+\eqn{z_{u,j}} (analytically) and persistent species-specific site/waterbody
+random effects \eqn{r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)} (via exact
+9-point Gauss--Hermite quadrature), optimises the exact waterbody-marginalized
+penalized log-likelihood to tight convergence via compiled C++17 OpenMP
+L-BFGS with outer REML hyperparameter updates (spatial B-spline smoothness /
+length-scales, loading precisions, and phylogenetic meta-regression trait
+pooling using exact data-only marginalized variances), and computes
+calibrated frequentist confidence intervals using exact joint GH + Louis
+observed information with spatial-confounding Schur complements and
+site-clustered Huber--White sandwich covariance.
 }
 \examples{
 set.seed(1)

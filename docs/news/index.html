@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autoJSDM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,31 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="autojsdm-020">autoJSDM 0.2.0<a class="anchor" aria-label="anchor" href="#autojsdm-020"></a></h2>
+<ul><li>Major methodological, statistical, and computational upgrade addressing every aspect of occupancy-JSDM calibration, convergence, waterbody random effects, hyperparameter estimation, and composite-null validation:</li>
+<li>
+<strong>Exact 9-Point Gauss–Hermite Persistent Waterbody Random Effects (<code>site_re = TRUE</code>):</strong> <code><a href="../reference/jsdm.html">occ_jsdm()</a></code> now models species-specific persistent site/waterbody random effects <span class="math inline">r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)</span> shared across years and integrates out both site–year latent presence <span class="math inline">z_{u,j}</span> (analytically) and <span class="math inline">r_{s,j}</span> (via exact 9-point Gauss–Hermite quadrature in C++17) without extra passes over visit records, accounting for cross-year within-waterbody dependence and MAR revisit structure.</li>
+<li>
+<strong>Compiled C++17 OpenMP L-BFGS Optimizer (<code>use_lbfgs = TRUE</code>):</strong> Replaces slow EM tails with an in-place C++17 OpenMP L-BFGS solver (<code>occ_lbfgs_cpp()</code>) directly optimizing the exact GH waterbody-marginalized penalized log-likelihood jointly across all active parameter blocks (<code>B_occ</code>, <code>B_time</code>, <code>B_det</code>, <code>B_phen</code>, <code>log_sigma_w</code>, spatial/spatiotemporal B-splines, and observer factors) to tight convergence (<code>converged</code>, <code>lbfgs_iters</code>, <code>grad_inf</code> reported explicitly by <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>).</li>
+<li>
+<strong>REML Hyperparameter Estimation (<code>spatial_reml_update_cpp()</code>):</strong> Automatically estimates per-factor spatial smoothness <span class="math inline">\lambda_{\text{sp},d}</span> (controlling spatial GP length-scales) and effective degrees of freedom via Fellner–Schall / Wood REML updates, alongside Empirical-Bayes factor loading precisions and higher-resolution spatial spline bases.</li>
+<li>
+<strong>Calibrated Uncertainty Under Latent Factors, Spatial Confounding &amp; Low Detection (<code>occ_joint_info_cpp()</code>, <code>glm_schur_cov_cpp()</code>):</strong>
+<ul><li>Incorporates the exact spatial-confounding Schur complement <span class="math inline">H_{\theta\theta} - H_{\theta a}(H_{aa} + v_{\text{sp},j}^{-1} S_{\text{sp}})^{-1} H_{\theta a}^\top</span> and spatial-projected site-clustered Huber–White scores, exact GH between-node missing information, and Kass–Steffey (1989) hyperparameter uncertainty into <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>.</li>
+<li>
+<strong>Fixed Interannual Trend Standard Errors:</strong> <code>confint(..., parm = "trends")</code> and <code><a href="../reference/jsdm_predictions.html">predict_trends()</a></code> now compute exact Fisher and site-clustered sandwich standard errors strictly from the joint observed/sandwich covariance of <code>(Intercept, B_time)</code> rather than curve-nonlinearity residuals.</li>
+<li>
+<strong>Unbiased REML Phylogenetic Meta-Regression:</strong> <code>.update_trait_phylo_eb()</code> now models working unshrunk species responses weighted by exact data-only marginalized variances (with PQL de-shrinking to prevent variance collapse), eliminating complete-data over-precision and excessive trait shrinkage on rare species.</li>
+</ul></li>
+<li>
+<strong>Site-Level Splitting &amp; Composite-Null Validation (<code><a href="../reference/split_opportunistic_data.html">split_opportunistic_data()</a></code>, <code><a href="../reference/validate_jsdm.html">validate_jsdm()</a></code>):</strong>
+<ul><li>Added exported <code>split_opportunistic_data(..., by = "site")</code> for strictly independent held-out waterbodies/sites (with an automatic warning if validation sites overlap with training sites on occupancy hypotheses).</li>
+<li>Upgraded <code><a href="../reference/validate_jsdm.html">validate_jsdm()</a></code> with <code>null_mode = "refit"</code> (exact Wasserman–Ramdas–Balakrishnan composite-null Universal Inference refitting <span class="math inline">\hat{\theta}_{0,\mathrm{val}}</span> on <code>newdata</code> via compiled L-BFGS) and <code>null_mode = "train_refit"</code> (site-split paired out-of-sample predictive validation refitting <span class="math inline">\hat{\theta}_{0,\mathrm{train}}</span> on <code>train_data</code> and comparing independent per-site GH log-likelihoods).</li>
+</ul></li>
+<li>
+<strong>Transparent Rank-Cap Diagnostics:</strong> <code><a href="../reference/autoJSDM_methods.html">print.autoJSDM()</a></code> now flags <code>[hit cap]</code> whenever an automatically selected latent rank reaches <code>max_rank</code> or <code>max_obs_rank</code>, and spatial rank selection calibrates penalties against REML effective degrees of freedom rather than raw knot count.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="autojsdm-010">autoJSDM 0.1.0<a class="anchor" aria-label="anchor" href="#autojsdm-010"></a></h2>
 <ul><li>Initial release of <strong>autoJSDM</strong>: a fast, zero-warning R/C++17 OpenMP framework for frequentist penalised-likelihood Joint Species Distribution Modelling (JSDM) with automatic latent-dimension selection and calibrated frequentist inference.</li>
 <li>
@@ -53,7 +78,8 @@
 <li>
 <strong>Fast Ecological Predictions &amp; Visualisations:</strong> <code><a href="../reference/jsdm_predictions.html">predict_occupancy()</a></code>, <code><a href="../reference/jsdm_predictions.html">predict_richness()</a></code>, <code><a href="../reference/jsdm_predictions.html">predict_phenology()</a></code>, <code><a href="../reference/jsdm_predictions.html">predict_trends()</a></code>, <code><a href="../reference/species_associations.html">species_associations()</a></code>, and <code><a href="../reference/autoJSDM_methods.html">plot.autoJSDM()</a></code> (<code>"associations"</code>, <code>"effects"</code>, <code>"traits"</code>, <code>"phenology"</code>, <code>"observer"</code>, <code>"trends"</code>).</li>
 </ul></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

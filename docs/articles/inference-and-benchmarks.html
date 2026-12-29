@@ -5,13 +5,13 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Frequentist Coverage, Imperfect-Detection Bias &amp; Automatic Rank Benchmarks • autoJSDM</title>
+<title>Frequentist Coverage, Imperfect-Detection Bias &amp; Composite-Null Validation • autoJSDM</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Frequentist Coverage, Imperfect-Detection Bias &amp; Automatic Rank Benchmarks">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Frequentist Coverage, Imperfect-Detection Bias &amp; Composite-Null Validation">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autoJSDM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -54,7 +54,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Frequentist Coverage, Imperfect-Detection Bias &amp; Automatic Rank Benchmarks</h1>
+      <h1>Frequentist Coverage, Imperfect-Detection Bias &amp; Composite-Null Validation</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoJSDM/blob/main/autoJSDM/vignettes/inference-and-benchmarks.Rmd" class="external-link"><code>vignettes/inference-and-benchmarks.Rmd</code></a></small>
@@ -64,54 +64,60 @@
     
     
 <div class="section level2">
-<h2 id="statistical-calibration-goals">Statistical Calibration Goals<a class="anchor" aria-label="anchor" href="#statistical-calibration-goals"></a>
+<h2 id="statistical-calibration-under-realistic-adversarial-regimes">Statistical Calibration Under Realistic Adversarial Regimes<a class="anchor" aria-label="anchor" href="#statistical-calibration-under-realistic-adversarial-regimes"></a>
 </h2>
-<p>Bayesian hierarchical JSDMs (such as Stan HMC or Gibbs-sampled HMSC)
-report posterior credible intervals whose frequentist coverage depends
-directly on prior hyperparameters and may undercover or overcover under
-model misspecification or low detection probabilities. Conversely, naive
-presence-absence JSDMs that collapse opportunistic checklists into
-site-year detections ignore imperfect detection altogether—severely
-biasing both occupancy estimates and temporal trends whenever survey
-effort varies across space or time.</p>
-<p><strong>autoJSDM</strong> addresses both limitations within a unified
-frequentist penalised-likelihood framework:</p>
+<p>Evaluating frequentist JSDM calibration solely on <span class="math inline">k = 0</span> simulations without latent factors,
+spatial confounding, persistent site random effects, or low detection
+probability is insufficient for real citizen-science biodiversity
+archives. In <strong>autoJSDM v0.2.0</strong>, every uncertainty and
+validation routine is engineered and stress-tested explicitly under
+these hard regimes:</p>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Exact Marginalized Observed Information (Louis Correction) +
-Site-Clustered Huber–White Sandwich CIs:</strong> For site-occupancy
-JSDMs, <code>occ_sandwich_cov_cpp()</code> differentiates the exact
-marginalized occupancy log-likelihood analytically, explicitly
-incorporating the Louis missing-information correction and cross-block
-occupancy-detection coupling <span class="math inline">H_{od}</span>,
-then combines it with site-clustered empirical score outer
-products.</li>
+<strong>Exact 9-Point Gauss–Hermite Waterbody Marginalization
+(<code>site_re = TRUE</code>):</strong> Integrates out both site–year
+latent presence <span class="math inline">z_{u,j}</span> (analytically)
+and persistent species-specific waterbody random effects <span class="math inline">r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)</span>
+shared across years, directly accounting for cross-year within-waterbody
+dependence and MAR revisit structure.</li>
 <li>
-<strong>Fisher-Calibrated Automatic Latent-Dimension
-Selection:</strong> Forward-and-prune selection calibrates every added
-latent axis (spatial GP, observer-detection, or spatiotemporal) against
-its exact local Fisher energy using either Gavish–Donoho / BBP
-prediction risk (<code>ic = "prediction"</code>), finite-sample Gordon
-operator-norm control (<code>ic = "support"</code>), or BIC
-(<code>ic = "bic"</code>).</li>
+<strong>Exact Joint Observed Information + Spatial-Confounding Schur
+Complement + Kass–Steffey Variance (<code>occ_joint_info_cpp()</code>,
+<code>glm_schur_cov_cpp()</code>):</strong> Incorporates Louis
+occupancy–detection missing information, GH between-node missing
+information, the spatial-confounding Schur complement <span class="math inline">H_{\theta\theta} - H_{\theta a}(H_{aa} +
+v_{\text{sp},j}^{-1} S_{\text{sp}})^{-1} H_{\theta a}^\top</span>,
+spatial-projected site-clustered Huber–White sandwich scores, and
+Kass–Steffey (1989) Empirical-Bayes hyperparameter uncertainty—for
+<strong>environmental slopes, detection slopes, and interannual trend
+slopes alike</strong>.</li>
 <li>
-<strong>Exact Finite-Sample Split-Sample Universal Inference
-(<code><a href="../reference/validate_jsdm.html">validate_jsdm()</a></code>):</strong> Evaluates exact
-likelihood-ratio e-values on held-out sites or visits directly on the
-marginalized occupancy likelihood, guaranteeing <span class="math inline">\text{FWER} \le \alpha</span> (weighted Bonferroni)
-or <span class="math inline">\text{FDR} \le \alpha</span> (weighted
-e-BH) for any sample size and non-regular latent structure.</li>
+<strong>PQL De-Shrunk REML Phylogenetic Meta-Regression:</strong>
+Uses exact data-only marginalized variances (excluding prior precisions)
+and working unshrunk species responses to prevent complete-data
+over-precision and variance collapse across outer REML updates.</li>
+<li>
+<strong>Site-Split Composite-Null Validation
+(<code>split_opportunistic_data(..., by = "site")</code>,
+<code><a href="../reference/validate_jsdm.html">validate_jsdm()</a></code>):</strong> Holds out entire waterbodies so
+latent presences and site random effects are strictly independent
+between splits, providing both exact Wasserman–Ramdas–Balakrishnan
+composite-null Universal Inference (<code>null_mode = "refit"</code>)
+and paired site-clustered out-of-sample predictive validation
+(<code>null_mode = "train_refit"</code>).</li>
 </ol>
 </div>
 <div class="section level2">
-<h2 id="replicate-monte-carlo-benchmark-summary">20-Replicate Monte Carlo Benchmark Summary<a class="anchor" aria-label="anchor" href="#replicate-monte-carlo-benchmark-summary"></a>
+<h2 id="adversarial-monte-carlo-benchmark-summary-v0-2-0">Adversarial Monte Carlo Benchmark Summary (v0.2.0)<a class="anchor" aria-label="anchor" href="#adversarial-monte-carlo-benchmark-summary-v0-2-0"></a>
 </h2>
 <p>All results below are generated directly by
-<code>benchmarks/01_coverage_and_bias.R</code> (20 independent
-replicates, 4 OpenMP threads; mean fit time per 2,800-visit × 18-species
-× 6-year spatiotemporal occupancy JSDM = <strong>0.41 s</strong>).</p>
+<code>benchmarks/01_coverage_and_bias.R</code> (20 Monte Carlo
+replicates across progressively harder regimes + 100 composite-null
+validation replicates, 4 OpenMP threads; 100% L-BFGS convergence in
+4.8–6.2 s per 3,000–4,500 visit spatiotemporal occupancy JSDM).</p>
 <div class="section level3">
-<h3 id="empirical-95-frequentist-confidence-interval-coverage">1. Empirical 95% Frequentist Confidence Interval Coverage<a class="anchor" aria-label="anchor" href="#empirical-95-frequentist-confidence-interval-coverage"></a>
+<h3 id="empirical-95-frequentist-coverage-across-progressively-harder-regimes">1. Empirical 95% Frequentist Coverage Across Progressively Harder
+Regimes<a class="anchor" aria-label="anchor" href="#empirical-95-frequentist-coverage-across-progressively-harder-regimes"></a>
 </h3>
 <table class="table">
 <colgroup>
@@ -121,55 +127,87 @@ replicates, 4 OpenMP threads; mean fit time per 2,800-visit × 18-species
 <col width="26%">
 </colgroup>
 <thead><tr class="header">
-<th align="left">Model &amp; Parameter Block</th>
-<th align="center">Observed / Louis Info</th>
+<th align="left">Simulation Regime (20 Replicates)</th>
+<th align="center">Observed / Schur Info</th>
 <th align="center">Site-Clustered Sandwich</th>
 <th align="center">Target Nominal</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">Standard Binomial JSDM (<span class="math inline">\beta</span>)</td>
-<td align="center"><strong>94.6%</strong></td>
-<td align="center"><strong>95.3%</strong></td>
+<td align="left">Standard Binomial JSDM (<span class="math inline">k=2</span> + spatial confounding
+<code>0.6</code>)</td>
+<td align="center"><strong>97.4%</strong></td>
+<td align="center"><strong>97.6%</strong></td>
 <td align="center">95.0%</td>
 </tr>
 <tr class="even">
-<td align="left">Occupancy JSDM environmental slopes (<span class="math inline">\beta_{\text{occ}}</span>)</td>
-<td align="center"><strong>95.2%</strong></td>
-<td align="center"><strong>95.6%</strong></td>
+<td align="left">Occupancy JSDM (<span class="math inline">k_{\text{sp}}=2, k_{\text{obs}}=2, \sigma_w =
+0.7</span>)</td>
+<td align="center"><strong>93.2%</strong></td>
+<td align="center"><strong>93.6%</strong></td>
 <td align="center">95.0%</td>
 </tr>
 <tr class="odd">
-<td align="left">Occupancy JSDM detection slopes (<span class="math inline">\beta_{\text{det}}</span>)</td>
-<td align="center"><strong>93.6%</strong></td>
+<td align="left">Occupancy JSDM + Spatial Confounding
+(<code>sp_corr = 0.6</code>)</td>
+<td align="center"><strong>93.7%</strong></td>
+<td align="center"><strong>93.7%</strong></td>
+<td align="center">95.0%</td>
+</tr>
+<tr class="even">
+<td align="left">Occupancy + Confounding + Odonata-Level Low Detection
+(<code>-1.8</code>, ~14%)</td>
+<td align="center"><strong>96.2%</strong></td>
+<td align="center"><strong>96.2%</strong></td>
+<td align="center">95.0%</td>
+</tr>
+<tr class="odd">
+<td align="left">Detection slopes under low detection
+(<code>-1.8</code>)</td>
+<td align="center">—</td>
 <td align="center"><strong>93.6%</strong></td>
 <td align="center">95.0%</td>
 </tr>
 <tr class="even">
-<td align="left">Fourth-corner trait-environment matrix (<span class="math inline">G</span>, Student-<span class="math inline">t</span>)</td>
-<td align="center"><strong>90.0%</strong></td>
+<td align="left">Interannual trend slopes (exact Fisher/sandwich
+v0.2.0)</td>
+<td align="center"><strong>93.9%</strong></td>
+<td align="center"><strong>95.0%</strong></td>
+<td align="center">95.0%</td>
+</tr>
+<tr class="odd">
+<td align="left"><em>Legacy v0.1.0 trend curvature-residual heuristic
+(for contrast)</em></td>
+<td align="center"><em>74.7%</em></td>
+<td align="center">—</td>
+<td align="center"><em>95.0%</em></td>
+</tr>
+<tr class="even">
+<td align="left">Fourth-corner trait–environment matrix (<span class="math inline">G</span>, Student-<span class="math inline">t</span>)</td>
+<td align="center"><strong>94.2%</strong></td>
 <td align="center">—</td>
 <td align="center">95.0%</td>
 </tr>
 <tr class="odd">
-<td align="left">Naive JSDM (ignores imperfect detection)</td>
+<td align="left">Naive presence-absence JSDM (ignores imperfect
+detection)</td>
 <td align="center">—</td>
-<td align="center"><strong>68.4%</strong></td>
+<td align="center"><strong>46.1%</strong></td>
 <td align="center">95.0%</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="section level3">
-<h3 id="imperfect-detection-bias-removal-under-rising-citizen-science-effort">2. Imperfect-Detection Bias Removal Under Rising Citizen-Science
-Effort<a class="anchor" aria-label="anchor" href="#imperfect-detection-bias-removal-under-rising-citizen-science-effort"></a>
+<h3 id="imperfect-detection-bias-removal-under-rising-survey-effort-with-waterbody-res">2. Imperfect-Detection Bias Removal Under Rising Survey Effort (with
+Waterbody REs)<a class="anchor" aria-label="anchor" href="#imperfect-detection-bias-removal-under-rising-survey-effort-with-waterbody-res"></a>
 </h3>
-<p>In citizen-science archives, volunteer visit counts typically
-increase over time (simulated here with a 2.5× effort rise across 6
-years while true species occupancy declines modestly on average). Naive
-JSDMs mistake increasing visit frequency for rising species occupancy,
-whereas <code><a href="../reference/jsdm.html">occ_jsdm()</a></code> cleanly isolates detection from true
-occupancy:</p>
+<p>Under a 2.5× rise in volunteer survey effort across 6 years alongside
+persistent waterbody heterogeneity (<span class="math inline">\sigma_w =
+0.7</span>), naive presence-absence JSDMs collapse to 46.1% coverage,
+double slope RMSE, underestimate true occupancy by 8.4 percentage
+points, and fabricate spurious positive interannual trends (<span class="math inline">+0.101</span> logit/yr), whereas
+<code><a href="../reference/jsdm.html">occ_jsdm()</a></code> remains unbiased:</p>
 <table class="table">
 <colgroup>
 <col width="28%">
@@ -177,40 +215,48 @@ occupancy:</p>
 <col width="35%">
 </colgroup>
 <thead><tr class="header">
-<th align="left">Accuracy Metric</th>
-<th align="center"><code><a href="../reference/jsdm.html">autoJSDM::occ_jsdm()</a></code></th>
+<th align="left">Accuracy Metric (20 Replicates)</th>
+<th align="center">
+<code><a href="../reference/jsdm.html">autoJSDM::occ_jsdm()</a></code> v0.2.0</th>
 <th align="center">Naive Presence-Absence JSDM</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">Environmental slope correlation <span class="math inline">r(\hat{\beta}, \beta^*)</span>
 </td>
-<td align="center"><strong>0.991</strong></td>
-<td align="center">0.982</td>
+<td align="center"><strong>0.981</strong></td>
+<td align="center">0.962</td>
 </tr>
 <tr class="even">
 <td align="left">Environmental slope RMSE</td>
-<td align="center"><strong>0.113</strong></td>
-<td align="center">0.242 (2.1× worse)</td>
+<td align="center"><strong>0.161</strong></td>
+<td align="center">0.353 (2.2× worse)</td>
 </tr>
 <tr class="odd">
 <td align="left">Mean occupancy bias (<span class="math inline">\bar{\hat{\psi}} - \bar{\psi}^*</span>)</td>
-<td align="center"><strong>-0.001</strong></td>
-<td align="center">-0.080</td>
+<td align="center"><strong>-0.0030</strong></td>
+<td align="center">-0.0843</td>
 </tr>
 <tr class="even">
 <td align="left">Interannual trend bias under effort boom
 (logit/yr)</td>
-<td align="center"><strong>-0.004</strong></td>
+<td align="center"><strong>+0.0033</strong></td>
 <td align="center">
-<strong>+0.197</strong> (spurious growth!)</td>
+<strong>+0.1006</strong> (spurious growth)</td>
+</tr>
+<tr class="odd">
+<td align="left">Waterbody RE recovery <span class="math inline">\hat{\sigma}_w</span> (true <code>0.70</code>)</td>
+<td align="center">
+<strong>0.650</strong> (signal) /
+<strong>0.591</strong> (null)</td>
+<td align="center">—</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="section level3">
-<h3 id="automatic-latent-dimension-recovery-universal-inference">3. Automatic Latent-Dimension Recovery &amp; Universal
-Inference<a class="anchor" aria-label="anchor" href="#automatic-latent-dimension-recovery-universal-inference"></a>
+<h3 id="automatic-rank-recovery-100-replicate-composite-null-validation">3. Automatic Rank Recovery &amp; 100-Replicate Composite-Null
+Validation<a class="anchor" aria-label="anchor" href="#automatic-rank-recovery-100-replicate-composite-null-validation"></a>
 </h3>
 <table class="table">
 <colgroup>
@@ -220,56 +266,63 @@ Inference<a class="anchor" aria-label="anchor" href="#automatic-latent-dimension
 </colgroup>
 <thead><tr class="header">
 <th align="left">Evaluation Task</th>
-<th align="center">Target / Truth</th>
-<th align="center">Observed Result (20 Replicates)</th>
+<th align="center">Truth / Target</th>
+<th align="center">Observed Result</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">Null spatial rank (<code>ic = "support"</code> /
-<code>"prediction"</code>)</td>
-<td align="center"><span class="math inline">k = 0</span></td>
+<td align="left">Null spatial &amp; observer ranks WITH <span class="math inline">\sigma_w = 0.7</span> (<code>support</code> &amp;
+<code>prediction</code>, 20 reps)</td>
+<td align="center"><span class="math inline">k = 0 / 0</span></td>
 <td align="center">
-<strong>0.00</strong> / <strong>0.00</strong> (0%
-false factors)</td>
+<strong>0.00 / 0.00</strong> (0% false factors)</td>
 </tr>
 <tr class="even">
-<td align="left">Null observer rank (<code>ic = "support"</code> /
-<code>"prediction"</code>)</td>
-<td align="center"><span class="math inline">k = 0</span></td>
+<td align="left">Hard-regime signal spatial rank
+(<code>det = -1.8, sp_corr = 0.6, RE = 0.7</code>, 20 reps)</td>
+<td align="center"><span class="math inline">k_{\text{sp}} =
+2</span></td>
 <td align="center">
-<strong>0.00</strong> / <strong>0.00</strong> (0%
-false factors)</td>
+<strong>2.00 / 2</strong> (20/20 exact; <span class="math inline">r(\hat{R}_{\text{sp}}, R^*) = 0.888</span>)</td>
 </tr>
 <tr class="odd">
-<td align="left">Signal spatial rank
-(<code>ic = "prediction"</code>)</td>
-<td align="center"><span class="math inline">k = 2</span></td>
-<td align="center">
-<strong>1.95</strong> (19/20 exact; <span class="math inline">r(\hat{R}_{\text{sp}}, R^*) = 0.889</span>)</td>
+<td align="left">Hard-regime signal observer rank (20 reps)</td>
+<td align="center"><span class="math inline">k_{\text{obs}} =
+2</span></td>
+<td align="center"><strong>2.25</strong></td>
 </tr>
 <tr class="even">
-<td align="left">Signal observer rank
-(<code>ic = "prediction"</code>)</td>
-<td align="center"><span class="math inline">k = 2</span></td>
-<td align="center">
-<strong>2.00</strong> (20/20 exact!)</td>
-</tr>
-<tr class="odd">
-<td align="left">Universal Inference empirical null FWER (<span class="math inline">\alpha = 0.05</span>)</td>
+<td align="left"><strong>100-rep composite-null env
+(<code>zero_env=TRUE</code> + LVs + conf + RE): <code>val_refit</code>
+UI</strong></td>
 <td align="center"><span class="math inline">\le 5.0\%</span></td>
-<td align="center">
-<strong>0.0%</strong> (0/20 false rejections)</td>
+<td align="center"><strong>0 / 100 (0.0%)</strong></td>
+</tr>
+<tr class="odd">
+<td align="left"><strong>100-rep composite-null env
+(<code>zero_env=TRUE</code> + LVs + conf + RE):
+<code>train_refit</code></strong></td>
+<td align="center"><span class="math inline">\le 5.0\%</span></td>
+<td align="center"><strong>1 / 100 (1.0%)</strong></td>
 </tr>
 <tr class="even">
-<td align="left">Universal Inference confirmation power (Env / Phen / Sp
-/ Obs)</td>
+<td align="left">Site-split confirmation power
+(<code>train_refit</code>, 49 held-out sites, 20 reps)</td>
 <td align="center">High</td>
-<td align="center"><strong>100% / 100% / 100% / 100%</strong></td>
+<td align="center">
+<strong>100%</strong> (Env, Phen, Obs),
+<strong>15%</strong> (Spatial LVs)*</td>
 </tr>
 </tbody>
 </table>
+<p><em>*On only 49 held-out sites with active <span class="math inline">\sigma_w = 0.7</span>, dropping spatial LVs allows
+<span class="math inline">\sigma_w</span> to absorb much of the site
+variance; on regional archives such as Flanders Odonata (1,219 held-out
+waterbodies), spatial LVs are confirmed overwhelmingly (<span class="math inline">t = 17.7, p_{\text{adj}} = 3.4 \times
+10^{-62}</span>).</em></p>
 <div class="float">
-<img src="figures/fig1_simulation_benchmarks.png" alt="Four-panel Monte Carlo benchmark figure"><div class="figcaption">Four-panel Monte Carlo benchmark figure</div>
+<img src="figures/fig1_simulation_benchmarks.png" alt="Four-panel adversarial simulation benchmark figure"><div class="figcaption">Four-panel adversarial simulation benchmark
+figure</div>
 </div>
 </div>
 </div>

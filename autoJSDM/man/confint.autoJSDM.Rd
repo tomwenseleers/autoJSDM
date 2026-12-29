@@ -21,8 +21,8 @@
 \item{level}{Confidence level in \code{(0, 1)} (default \code{0.95}).}
 
 \item{type}{Variance estimator: \code{"sandwich"} (default; site-clustered
-Huber--White sandwich with observed-info floor) or \code{"observed"}
-(exact marginalized Louis observed information).}
+Huber--White sandwich with exact Louis + GH + spatial-Schur observed-info
+floor) or \code{"observed"} (exact marginalized observed information).}
 
 \item{...}{Additional arguments.}
 }
@@ -35,14 +35,15 @@ Calibrated frequentist inference and post-estimation prediction utilities for
 \code{"autoJSDM"} fits:
 \itemize{
   \item \code{confint.autoJSDM()}: Frequentist confidence intervals for
-    environmental slopes, detection slopes, fourth-corner trait effects, or
-    linearised interannual occupancy trends using exact marginalized
-    observed information (Louis missing-information) and site-clustered
-    Huber--White sandwich covariance.
+    environmental slopes, detection slopes, fourth-corner trait effects
+    (Student-\emph{t} with \eqn{S - Q} df), and linearised interannual
+    occupancy trends computed strictly from the exact joint GH + Louis +
+    spatial-Schur observed information and site-clustered Huber--White
+    sandwich covariance matrices.
   \item \code{validate_jsdm()}: Exact finite-sample split-sample Universal
-    Inference (Wasserman, Ramdas & Balakrishnan, 2020) controlling FWER
-    (weighted Bonferroni) or FDR (weighted e-BH) directly on the exact
-    marginalized occupancy or GLM log-likelihood of held-out sites/visits.
+    Inference (Wasserman, Ramdas & Balakrishnan, 2020) refitting the
+    composite-null MLE on independent held-out sites/visits and controlling
+    FWER (weighted Bonferroni) or FDR (weighted e-BH).
   \item \code{species_associations()}: Residual interspecific co-occurrence
     or observer-detection correlation matrices.
   \item \code{predict_occupancy()}, \code{predict_richness()},

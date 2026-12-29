@@ -35,16 +35,24 @@ print.autoJSDM <- function(x, ...) {
                 x$n_visits, x$n_units, x$n_species))
     cat(sprintf("Sites = %d | Years = %d | Observers = %d | Criterion = %s\n",
                 x$n_sites, x$n_years, x$n_observers, x$ic))
-    cat(sprintf("Selected latent ranks: spatial = %d | observer = %d | spatiotemporal = %d\n",
-                x$k_spatial, x$k_obs, x$k_st))
+    cap_sp <- if (isTRUE(x$hit_spatial_cap)) " [hit cap]" else ""
+    cap_ob <- if (isTRUE(x$hit_obs_cap)) " [hit cap]" else ""
+    cat(sprintf("Selected latent ranks: spatial = %d%s | observer = %d%s | spatiotemporal = %d\n",
+                x$k_spatial, cap_sp, x$k_obs, cap_ob, x$k_st))
+    if (isTRUE(x$site_re) && length(x$sigma_w)) {
+      cat(sprintf("Waterbody random effect SD (GH marginalized): median = %.2f (range %.2f-%.2f)\n",
+                  stats::median(x$sigma_w), min(x$sigma_w), max(x$sigma_w)))
+    }
     if (length(x$spatial_signal)) {
       cat(sprintf("Mean spatial signal fraction = %.1f%%\n", 100 * mean(x$spatial_signal)))
     }
     if (is.finite(x$phylo_signal)) {
       cat(sprintf("REML phylogenetic signal (occupancy) = %.1f%%\n", 100 * x$phylo_signal))
     }
-    cat(sprintf("Exact marginalized log-likelihood = %.2f | Elapsed = %.2f s (%d threads)\n",
-                x$loglik, x$elapsed, x$ncores))
+    conv_str <- if (isTRUE(x$converged)) sprintf("converged (%d L-BFGS iters, |g|_inf=%.2e)", x$lbfgs_iters, x$grad_inf)
+      else sprintf("NOT converged (%d L-BFGS iters, |g|_inf=%.2e)", x$lbfgs_iters, x$grad_inf)
+    cat(sprintf("Exact marginalized log-likelihood = %.2f | %s | Elapsed = %.2f s (%d threads)\n",
+                x$loglik, conv_str, x$elapsed, x$ncores))
   } else {
     cat(sprintf("autoJSDM [Standard JSDM: %s / %s] | %d sites x %d species\n",
                 x$family$name, x$family$link, x$n_sites, x$n_species))

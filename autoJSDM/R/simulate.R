@@ -14,6 +14,15 @@
 #'   \code{"poisson"}, \code{"nb"}, or \code{"gaussian"}.
 #' @param phylo_signal True phylogenetic signal \eqn{\rho \in [0, 1]} (default \code{0.4}).
 #' @param spatial_signal True spatial signal fraction of latent factors in \code{[0, 1]} (default \code{0.7}).
+#' @param spatial_cov_corr Fraction of environmental covariate variance that is
+#'   spatially autocorrelated (in \code{[0, 1]}, default \code{0}; set e.g.
+#'   \code{0.6} to simulate spatial confounding between covariates and latent
+#'   spatial factors).
+#' @param site_re_sd Standard deviation of persistent species-specific
+#'   unstructured site/waterbody random effects shared across years in
+#'   \code{sim_opportunistic_jsdm()} (default \code{0}).
+#' @param zero_env Logical; set all non-intercept environmental slopes to zero
+#'   (useful for null-environment Universal Inference benchmarks; default \code{FALSE}).
 #' @param n_years Number of years for \code{sim_opportunistic_jsdm()} (default \code{6L}).
 #' @param n_observers Number of citizen-science observers (default \code{30L}).
 #' @param n_visits Total number of opportunistic visits across sites and years (default \code{1500L}).
@@ -29,7 +38,8 @@
 sim_jsdm <- function(n_sites = 120L, n_species = 25L, n_covs = 3L,
                      n_traits = 2L, k_latent = 2L,
                      family = c("binomial", "poisson", "nb", "gaussian"),
-                     phylo_signal = 0.4, spatial_signal = 0.7, seed = NULL) {
+                     phylo_signal = 0.4, spatial_signal = 0.7,
+                     spatial_cov_corr = 0.0, zero_env = FALSE, seed = NULL) {
   if (!is.null(seed)) set.seed(seed)
   family <- match.arg(family)
   sp_names <- sprintf("Sp%02d", seq_len(n_species))
@@ -37,7 +47,16 @@ sim_jsdm <- function(n_sites = 120L, n_species = 25L, n_covs = 3L,
 
   coords <- matrix(stats::runif(2L * n_sites, -1, 1), n_sites, 2L)
   colnames(coords) <- c("x", "y")
-  X <- cbind(Intercept = 1, matrix(stats::rnorm(n_sites * n_covs), n_sites, n_covs))
+  D_sp <- as.matrix(stats::dist(coords))
+  K_sp <- exp(-0.5 * (D_sp / 0.55)^2) + diag(1e-6, n_sites)
+  L_sp <- t(chol(K_sp))
+
+  X_raw <- matrix(stats::rnorm(n_sites * n_covs), n_sites, n_covs)
+  if (spatial_cov_corr > 0 && n_covs > 0L) {
+    X_sp <- scale(L_sp %*% matrix(stats::rnorm(n_sites * n_covs), n_sites, n_covs))
+    X_raw <- scale(sqrt(spatial_cov_corr) * X_sp + sqrt(1 - spatial_cov_corr) * X_raw)
+  }
+  X <- cbind(Intercept = 1, X_raw)
   colnames(X)[-1L] <- paste0("env", seq_len(n_covs))
   rownames(X) <- site_names
 
@@ -56,18 +75,17 @@ sim_jsdm <- function(n_sites = 120L, n_species = 25L, n_covs = 3L,
   P <- ncol(X); Q <- ncol(Tr)
   G_true <- matrix(0, P, Q, dimnames = list(colnames(X), colnames(Tr)))
   G_true[1L, 1L] <- if (family == "binomial") -0.2 else 0.6
-  if (P >= 2L && Q >= 2L) G_true[2L, 2L] <- 0.8
-  if (P >= 3L && Q >= 3L) G_true[3L, 3L] <- -0.7
-  sd_cov <- c(0.6, rep(0.55, P - 1L))
+  if (!isTRUE(zero_env)) {
+    if (P >= 2L && Q >= 2L) G_true[2L, 2L] <- 0.8
+    if (P >= 3L && Q >= 3L) G_true[3L, 3L] <- -0.7
+  }
+  sd_cov <- c(0.6, rep(if (isTRUE(zero_env)) 0.0 else 0.55, P - 1L))
   E_beta <- (matrix(stats::rnorm(P * n_species), P, n_species) * sd_cov) %*% t(L_c)
   beta_true <- G_true %*% t(Tr) + E_beta
   dimnames(beta_true) <- list(colnames(X), sp_names)
 
   # Latent co-occurrence factors (mix of smooth spatial GP + unstructured noise)
   if (k_latent > 0L) {
-    D_sp <- as.matrix(stats::dist(coords))
-    K_sp <- exp(-0.5 * (D_sp / 0.55)^2) + diag(1e-6, n_sites)
-    L_sp <- t(chol(K_sp))
     U_str <- L_sp %*% matrix(stats::rnorm(n_sites * k_latent), n_sites, k_latent)
     U_str <- scale(U_str)
     U_unstr <- scale(matrix(stats::rnorm(n_sites * k_latent), n_sites, k_latent))
@@ -107,6 +125,8 @@ sim_opportunistic_jsdm <- function(n_sites = 100L, n_years = 6L, n_species = 20L
                                    n_covs = 3L, n_traits = 2L,
                                    k_latent = 2L, k_obs = 2L,
                                    phylo_signal = 0.35, spatial_signal = 0.75,
+                                   spatial_cov_corr = 0.0, site_re_sd = 0.0,
+                                   zero_env = FALSE,
                                    mean_det_logit = -0.8, seed = NULL) {
   if (!is.null(seed)) set.seed(seed)
   sp_names <- sprintf("Sp%02d", seq_len(n_species))
@@ -114,7 +134,8 @@ sim_opportunistic_jsdm <- function(n_sites = 100L, n_years = 6L, n_species = 20L
   # 1. Site-level environment, coordinates, traits, phylogeny
   base_sim <- sim_jsdm(n_sites = n_sites, n_species = n_species, n_covs = n_covs,
                        n_traits = n_traits, k_latent = k_latent, family = "binomial",
-                       phylo_signal = phylo_signal, spatial_signal = spatial_signal)
+                       phylo_signal = phylo_signal, spatial_signal = spatial_signal,
+                       spatial_cov_corr = spatial_cov_corr, zero_env = zero_env)
   coords <- base_sim$coords
   X_occ <- cbind(Intercept = 1, base_sim$X)
   Tr <- cbind(Intercept = 1, base_sim$traits)
@@ -122,6 +143,10 @@ sim_opportunistic_jsdm <- function(n_sites = 100L, n_years = 6L, n_species = 20L
   beta_occ <- base_sim$truth$beta
   U_sp <- base_sim$truth$U
   V_sp <- base_sim$truth$V
+  # Optional persistent species-specific waterbody random effects shared across years
+  site_re_true <- if (site_re_sd > 0) {
+    matrix(stats::rnorm(n_sites * n_species, 0, site_re_sd), n_sites, n_species)
+  } else matrix(0, n_sites, n_species)
 
   # 2. Smooth species-specific interannual trends across n_years
   yr_sc <- seq(-1, 1, length.out = n_years)
@@ -132,7 +157,7 @@ sim_opportunistic_jsdm <- function(n_sites = 100L, n_years = 6L, n_species = 20L
 
   # 3. True occupancy probability psi[site, year, species] and latent presence z
   eta_occ_3d <- array(0, dim = c(n_sites, n_years, n_species))
-  base_occ <- X_occ %*% beta_occ + (if (k_latent > 0L) tcrossprod(U_sp, V_sp) else 0)
+  base_occ <- X_occ %*% beta_occ + (if (k_latent > 0L) tcrossprod(U_sp, V_sp) else 0) + site_re_true
   for (t in seq_len(n_years)) {
     eta_occ_3d[, t, ] <- base_occ + rep(trends_true[t, ], each = n_sites)
   }

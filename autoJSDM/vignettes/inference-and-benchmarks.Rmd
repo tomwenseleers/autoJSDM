@@ -1,8 +1,8 @@
 ---
-title: "Frequentist Coverage, Imperfect-Detection Bias & Automatic Rank Benchmarks"
+title: "Frequentist Coverage, Imperfect-Detection Bias & Composite-Null Validation"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Frequentist Coverage, Imperfect-Detection Bias & Automatic Rank Benchmarks}
+  %\VignetteIndexEntry{Frequentist Coverage, Imperfect-Detection Bias & Composite-Null Validation}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,50 +11,56 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-## Statistical Calibration Goals
+## Statistical Calibration Under Realistic Adversarial Regimes
 
-Bayesian hierarchical JSDMs (such as Stan HMC or Gibbs-sampled HMSC) report posterior credible intervals whose frequentist coverage depends directly on prior hyperparameters and may undercover or overcover under model misspecification or low detection probabilities. Conversely, naive presence-absence JSDMs that collapse opportunistic checklists into site-year detections ignore imperfect detection altogether—severely biasing both occupancy estimates and temporal trends whenever survey effort varies across space or time.
+Evaluating frequentist JSDM calibration solely on $k = 0$ simulations without latent factors, spatial confounding, persistent site random effects, or low detection probability is insufficient for real citizen-science biodiversity archives. In **autoJSDM v0.2.0**, every uncertainty and validation routine is engineered and stress-tested explicitly under these hard regimes:
 
-**autoJSDM** addresses both limitations within a unified frequentist penalised-likelihood framework:
+1. **Exact 9-Point Gauss–Hermite Waterbody Marginalization (`site_re = TRUE`):** Integrates out both site–year latent presence $z_{u,j}$ (analytically) and persistent species-specific waterbody random effects $r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)$ shared across years, directly accounting for cross-year within-waterbody dependence and MAR revisit structure.
+2. **Exact Joint Observed Information + Spatial-Confounding Schur Complement + Kass–Steffey Variance (`occ_joint_info_cpp()`, `glm_schur_cov_cpp()`):** Incorporates Louis occupancy–detection missing information, GH between-node missing information, the spatial-confounding Schur complement $H_{\theta\theta} - H_{\theta a}(H_{aa} + v_{\text{sp},j}^{-1} S_{\text{sp}})^{-1} H_{\theta a}^\top$, spatial-projected site-clustered Huber–White sandwich scores, and Kass–Steffey (1989) Empirical-Bayes hyperparameter uncertainty—for **environmental slopes, detection slopes, and interannual trend slopes alike**.
+3. **PQL De-Shrunk REML Phylogenetic Meta-Regression:** Uses exact data-only marginalized variances (excluding prior precisions) and working unshrunk species responses to prevent complete-data over-precision and variance collapse across outer REML updates.
+4. **Site-Split Composite-Null Validation (`split_opportunistic_data(..., by = "site")`, `validate_jsdm()`):** Holds out entire waterbodies so latent presences and site random effects are strictly independent between splits, providing both exact Wasserman–Ramdas–Balakrishnan composite-null Universal Inference (`null_mode = "refit"`) and paired site-clustered out-of-sample predictive validation (`null_mode = "train_refit"`).
 
-1. **Exact Marginalized Observed Information (Louis Correction) + Site-Clustered Huber--White Sandwich CIs:** For site-occupancy JSDMs, `occ_sandwich_cov_cpp()` differentiates the exact marginalized occupancy log-likelihood analytically, explicitly incorporating the Louis missing-information correction and cross-block occupancy-detection coupling $H_{od}$, then combines it with site-clustered empirical score outer products.
-2. **Fisher-Calibrated Automatic Latent-Dimension Selection:** Forward-and-prune selection calibrates every added latent axis (spatial GP, observer-detection, or spatiotemporal) against its exact local Fisher energy using either Gavish--Donoho / BBP prediction risk (`ic = "prediction"`), finite-sample Gordon operator-norm control (`ic = "support"`), or BIC (`ic = "bic"`).
-3. **Exact Finite-Sample Split-Sample Universal Inference (`validate_jsdm()`):** Evaluates exact likelihood-ratio e-values on held-out sites or visits directly on the marginalized occupancy likelihood, guaranteeing $\text{FWER} \le \alpha$ (weighted Bonferroni) or $\text{FDR} \le \alpha$ (weighted e-BH) for any sample size and non-regular latent structure.
+## Adversarial Monte Carlo Benchmark Summary (v0.2.0)
 
-## 20-Replicate Monte Carlo Benchmark Summary
+All results below are generated directly by `benchmarks/01_coverage_and_bias.R` (20 Monte Carlo replicates across progressively harder regimes + 100 composite-null validation replicates, 4 OpenMP threads; 100% L-BFGS convergence in 4.8–6.2 s per 3,000–4,500 visit spatiotemporal occupancy JSDM).
 
-All results below are generated directly by `benchmarks/01_coverage_and_bias.R` (20 independent replicates, 4 OpenMP threads; mean fit time per 2,800-visit × 18-species × 6-year spatiotemporal occupancy JSDM = **0.41 s**).
+### 1. Empirical 95% Frequentist Coverage Across Progressively Harder Regimes
 
-### 1. Empirical 95% Frequentist Confidence Interval Coverage
-
-| Model & Parameter Block | Observed / Louis Info | Site-Clustered Sandwich | Target Nominal |
+| Simulation Regime (20 Replicates) | Observed / Schur Info | Site-Clustered Sandwich | Target Nominal |
 | :--- | :---: | :---: | :---: |
-| Standard Binomial JSDM ($\beta$) | **94.6%** | **95.3%** | 95.0% |
-| Occupancy JSDM environmental slopes ($\beta_{\text{occ}}$) | **95.2%** | **95.6%** | 95.0% |
-| Occupancy JSDM detection slopes ($\beta_{\text{det}}$) | **93.6%** | **93.6%** | 95.0% |
-| Fourth-corner trait-environment matrix ($G$, Student-$t$) | **90.0%** | --- | 95.0% |
-| Naive JSDM (ignores imperfect detection) | --- | **68.4%** | 95.0% |
+| Standard Binomial JSDM ($k=2$ + spatial confounding `0.6`) | **97.4%** | **97.6%** | 95.0% |
+| Occupancy JSDM ($k_{\text{sp}}=2, k_{\text{obs}}=2, \sigma_w = 0.7$) | **93.2%** | **93.6%** | 95.0% |
+| Occupancy JSDM + Spatial Confounding (`sp_corr = 0.6`) | **93.7%** | **93.7%** | 95.0% |
+| Occupancy + Confounding + Odonata-Level Low Detection (`-1.8`, ~14%) | **96.2%** | **96.2%** | 95.0% |
+| Detection slopes under low detection (`-1.8`) | --- | **93.6%** | 95.0% |
+| Interannual trend slopes (exact Fisher/sandwich v0.2.0) | **93.9%** | **95.0%** | 95.0% |
+| *Legacy v0.1.0 trend curvature-residual heuristic (for contrast)* | *74.7%* | --- | *95.0%* |
+| Fourth-corner trait–environment matrix ($G$, Student-$t$) | **94.2%** | --- | 95.0% |
+| Naive presence-absence JSDM (ignores imperfect detection) | --- | **46.1%** | 95.0% |
 
-### 2. Imperfect-Detection Bias Removal Under Rising Citizen-Science Effort
+### 2. Imperfect-Detection Bias Removal Under Rising Survey Effort (with Waterbody REs)
 
-In citizen-science archives, volunteer visit counts typically increase over time (simulated here with a 2.5× effort rise across 6 years while true species occupancy declines modestly on average). Naive JSDMs mistake increasing visit frequency for rising species occupancy, whereas `occ_jsdm()` cleanly isolates detection from true occupancy:
+Under a 2.5× rise in volunteer survey effort across 6 years alongside persistent waterbody heterogeneity ($\sigma_w = 0.7$), naive presence-absence JSDMs collapse to 46.1% coverage, double slope RMSE, underestimate true occupancy by 8.4 percentage points, and fabricate spurious positive interannual trends ($+0.101$ logit/yr), whereas `occ_jsdm()` remains unbiased:
 
-| Accuracy Metric | `autoJSDM::occ_jsdm()` | Naive Presence-Absence JSDM |
+| Accuracy Metric (20 Replicates) | `autoJSDM::occ_jsdm()` v0.2.0 | Naive Presence-Absence JSDM |
 | :--- | :---: | :---: |
-| Environmental slope correlation $r(\hat{\beta}, \beta^*)$ | **0.991** | 0.982 |
-| Environmental slope RMSE | **0.113** | 0.242 (2.1× worse) |
-| Mean occupancy bias ($\bar{\hat{\psi}} - \bar{\psi}^*$) | **-0.001** | -0.080 |
-| Interannual trend bias under effort boom (logit/yr) | **-0.004** | **+0.197** (spurious growth!) |
+| Environmental slope correlation $r(\hat{\beta}, \beta^*)$ | **0.981** | 0.962 |
+| Environmental slope RMSE | **0.161** | 0.353 (2.2× worse) |
+| Mean occupancy bias ($\bar{\hat{\psi}} - \bar{\psi}^*$) | **-0.0030** | -0.0843 |
+| Interannual trend bias under effort boom (logit/yr) | **+0.0033** | **+0.1006** (spurious growth) |
+| Waterbody RE recovery $\hat{\sigma}_w$ (true `0.70`) | **0.650** (signal) / **0.591** (null) | --- |
 
-### 3. Automatic Latent-Dimension Recovery & Universal Inference
+### 3. Automatic Rank Recovery & 100-Replicate Composite-Null Validation
 
-| Evaluation Task | Target / Truth | Observed Result (20 Replicates) |
+| Evaluation Task | Truth / Target | Observed Result |
 | :--- | :---: | :---: |
-| Null spatial rank (`ic = "support"` / `"prediction"`) | $k = 0$ | **0.00** / **0.00** (0% false factors) |
-| Null observer rank (`ic = "support"` / `"prediction"`) | $k = 0$ | **0.00** / **0.00** (0% false factors) |
-| Signal spatial rank (`ic = "prediction"`) | $k = 2$ | **1.95** (19/20 exact; $r(\hat{R}_{\text{sp}}, R^*) = 0.889$) |
-| Signal observer rank (`ic = "prediction"`) | $k = 2$ | **2.00** (20/20 exact!) |
-| Universal Inference empirical null FWER ($\alpha = 0.05$) | $\le 5.0\%$ | **0.0%** (0/20 false rejections) |
-| Universal Inference confirmation power (Env / Phen / Sp / Obs) | High | **100% / 100% / 100% / 100%** |
+| Null spatial & observer ranks WITH $\sigma_w = 0.7$ (`support` & `prediction`, 20 reps) | $k = 0 / 0$ | **0.00 / 0.00** (0% false factors) |
+| Hard-regime signal spatial rank (`det = -1.8, sp_corr = 0.6, RE = 0.7`, 20 reps) | $k_{\text{sp}} = 2$ | **2.00 / 2** (20/20 exact; $r(\hat{R}_{\text{sp}}, R^*) = 0.888$) |
+| Hard-regime signal observer rank (20 reps) | $k_{\text{obs}} = 2$ | **2.25** |
+| **100-rep composite-null env (`zero_env=TRUE` + LVs + conf + RE): `val_refit` UI** | $\le 5.0\%$ | **0 / 100 (0.0%)** |
+| **100-rep composite-null env (`zero_env=TRUE` + LVs + conf + RE): `train_refit`** | $\le 5.0\%$ | **1 / 100 (1.0%)** |
+| Site-split confirmation power (`train_refit`, 49 held-out sites, 20 reps) | High | **100%** (Env, Phen, Obs), **15%** (Spatial LVs)* |
 
-![Four-panel Monte Carlo benchmark figure](figures/fig1_simulation_benchmarks.png)
+*\*On only 49 held-out sites with active $\sigma_w = 0.7$, dropping spatial LVs allows $\sigma_w$ to absorb much of the site variance; on regional archives such as Flanders Odonata (1,219 held-out waterbodies), spatial LVs are confirmed overwhelmingly ($t = 17.7, p_{\text{adj}} = 3.4 \times 10^{-62}$).*
+
+![Four-panel adversarial simulation benchmark figure](figures/fig1_simulation_benchmarks.png)

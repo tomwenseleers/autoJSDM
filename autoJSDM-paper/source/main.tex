@@ -1,8 +1,8 @@
 % =============================================================================
 % Methods in Ecology and Evolution (MEE) Formatted Manuscript
-% autoJSDM: Fast Frequentist Generalised & Opportunistic Joint Species
-% Distribution Modelling with Automatic Latent-Rank Selection and Calibrated
-% Frequentist Inference
+% autoJSDM v0.2.0: Fast Frequentist Generalised & Opportunistic Joint Species
+% Distribution Modelling with Persistent Waterbody Random Effects, Automatic
+% Latent-Rank Selection, and Calibrated Frequentist Inference
 % =============================================================================
 \documentclass[11pt,a4paper]{article}
 
@@ -17,6 +17,7 @@
 \usepackage{multirow}
 \usepackage{array}
 \usepackage{xcolor}
+\usepackage[hyphens]{url}
 \usepackage{hyperref}
 \usepackage[round,authoryear]{natbib}
 \usepackage{setspace}
@@ -88,7 +89,7 @@
     $^{1}$Laboratory of Socioecology and Social Evolution, Department of Biology, KU Leuven, Celestijnenlaan 200R, 3001 Leuven, Belgium.\\
     $^{*}$Correspondence: \texttt{tom.wenseleers@kuleuven.be}
   }\\[0.6em]
-  {\footnotesize\color{meeGray}\textbf{Running title:} Fast frequentist and opportunistic JSDMs (\texttt{autoJSDM}) \quad|\quad \textbf{Package version:} \texttt{autoJSDM} 0.1.0}
+  {\footnotesize\color{meeGray}\textbf{Running title:} Fast frequentist and opportunistic JSDMs (\texttt{autoJSDM}) \quad|\quad \textbf{Package version:} \texttt{autoJSDM} 0.2.0}
 \end{flushleft}
 
 \vspace{0.3em}
@@ -99,22 +100,22 @@
 % -----------------------------------------------------------------------------
 \begin{abstract}
 \noindent
-\textbf{1.} Joint Species Distribution Models (JSDMs) have become a cornerstone of modern metacommunity ecology, enabling simultaneous inference on species--environment relationships, trait--environment (fourth-corner) interactions, phylogenetic niche conservatism, and residual interspecific co-occurrence. Recently, spatiotemporal site-occupancy JSDMs have extended this paradigm to massive opportunistically collected citizen-science archives, disentangling imperfect detection, seasonal phenology, and observer behaviour from true species occupancy. However, existing Bayesian Hamiltonian Monte Carlo implementations require hundreds to thousands of CPU-hours on high-performance clusters, require latent factor dimensions to be fixed \textit{a priori}, and produce posterior credible intervals whose frequentist coverage is not guaranteed under subjective priors or imperfect detection.
+\textbf{1.} Joint Species Distribution Models (JSDMs) have become a cornerstone of modern metacommunity ecology, enabling simultaneous inference on species--environment relationships, fourth-corner trait--environment interactions, phylogenetic niche conservatism, and residual interspecific co-occurrence. Recently, spatiotemporal site-occupancy JSDMs have extended this paradigm to massive opportunistically collected citizen-science archives, disentangling imperfect detection, seasonal phenology, and observer behaviour from true species occupancy. However, existing Bayesian Hamiltonian Monte Carlo (HMC) implementations require days on high-performance clusters or multi-day warm-started laptop runs to obtain adequate effective sample sizes, require latent factor dimensions to be fixed \textit{a priori}, and yield posterior credible intervals whose frequentist coverage is not guaranteed under subjective priors, spatial confounding, or low detection probabilities.
 
 \medskip
 \noindent
-\textbf{2.} Here we introduce \texttt{autoJSDM}, a lean, multithreaded R/C++17 OpenMP package that unifies standard exponential-family JSDMs (Bernoulli, Poisson, Negative Binomial NB2, Gaussian, and Gamma with native missing-value support) and massive-scale spatiotemporal site-occupancy JSDMs within a single frequentist penalised-likelihood framework. For opportunistic checklists, \texttt{autoJSDM} combines an exact monotone occupancy--detection Expectation--Maximisation (EM) algorithm with a joint $2\times 2$ marginalized-likelihood Newton intercept accelerator, cyclic phenology B-splines, smooth interannual trends, B-spline projected spatial and spatiotemporal Gaussian-process (GP) latent factors, grouped observer--species detection factors, and Restricted Maximum Likelihood (REML) empirical-Bayes trait--phylogeny partial pooling. All latent dimensions are chosen automatically in a single warm-started forward pass using Fisher-information-calibrated deviance thresholds (\texttt{ic = "prediction"}, \texttt{"support"}, or \texttt{"bic"}). Uncertainty is quantified via exact marginalized observed information (incorporating Louis's missing-information correction) paired with site-clustered Huber--White sandwich confidence intervals, finite-species Student-$t$ fourth-corner intervals, and exact finite-sample split-sample Universal Inference (\texttt{validate\_jsdm()}) controlling FWER or e-BH FDR.
+\textbf{2.} Here we introduce \texttt{autoJSDM} (v0.2.0), a lean, multithreaded R/C++17 OpenMP package unifying standard exponential-family JSDMs (Bernoulli, Poisson, Negative Binomial NB2, Gaussian, and Gamma with native missing-value support) and massive-scale spatiotemporal site-occupancy JSDMs within a single frequentist penalised-likelihood framework. For opportunistic checklists, \texttt{autoJSDM} integrates out both site--year latent presence $z_{u,j}$ (analytically) and persistent species-specific site/waterbody random effects $r_{s,j} \sim \mathcal{N}(0,\sigma_{w,j}^2)$ shared across years via exact 9-point Gauss--Hermite (GH) quadrature, optimising the exact waterbody-marginalized penalised log-likelihood to tight convergence via compiled C++17 OpenMP L-BFGS. Outer Restricted Maximum Likelihood (REML) rounds automatically estimate per-factor spatial Gaussian-process (GP) smoothness (length-scales via Fellner--Schall updates), loading precisions, and PQL de-shrunk phylogenetic meta-regression trait priors (Pagel's $\rho$). Latent dimensions across observer, spatial GP, and spatiotemporal spaces are selected automatically via effective-degrees-of-freedom Fisher-calibrated deviance thresholds. Uncertainty is quantified via exact joint GH + Louis observed information incorporating the spatial-confounding Schur complement, spatial-projected site-clustered Huber--White sandwich covariances, Kass--Steffey hyperparameter variance corrections, exact Fisher/sandwich interannual trend standard errors, and site-split composite-null Universal Inference and paired predictive validation (\texttt{validate\_jsdm()}).
 
 \medskip
 \noindent
-\textbf{3.} In a 20-replicate Monte Carlo benchmark, \texttt{autoJSDM} achieves near-nominal 95\% frequentist confidence interval coverage across standard JSDMs (95.3\%), occupancy environmental slopes (95.6\%), and detection slopes (93.6\%), whereas naive presence--absence JSDMs collapse to 68.4\% coverage and fabricate spurious positive annual trends ($+0.197$ logit/yr vs.\ $-0.004$ for \texttt{autoJSDM}) when volunteer effort grows over time. Automatic rank selection yields 0.00 false spatial or observer factors under the null ($k=0$), recovers true ranks ($1.95/2$ spatial; $2.00/2$ observer; residual association correlation $r=0.889$) under signal, and Universal Inference achieves 0.0\% null FWER with 100\% confirmation power. Applied to the public Flanders Odonata archive (467,126 sightings; 112,576 checklists across 6,092 standing waterbodies, 50 species, 15 years [2009--2023], and 441 observers), \texttt{autoJSDM} completes the full spatiotemporal occupancy fit in 292.0\,s (4.9\,min on 4 threads; 0.32 CPU-hours)---roughly 2,070$\times$ faster wall-clock and 18,600$\times$ less CPU compute than the 7-day, 36-core Stan fit of \citet{fajgenblat2025opportunistic}---automatically selects 10 spatial GP and 5 observer axes (all 18/18 model blocks confirmed on held-out visits at $\text{FWER}\le 0.05$), reproduces all major phenological, trait, co-occurrence, and trend insights, and predicts 15-year richness across all 93,135 standing waterbodies in Flanders in 11.5\,s.
+\textbf{3.} Across 20 adversarial Monte Carlo replicates incorporating active spatial and observer latent factors ($k_{\text{sp}}=k_{\text{obs}}=2$), persistent waterbody random effects ($\sigma_w=0.7$), spatial covariate confounding ($0.6$), and Odonata-level low detection ($-1.8$ logit, $\sim$14\%), \texttt{autoJSDM} achieves near-nominal 95\% frequentist coverage across standard JSDMs (97.6\%), occupancy slopes with LVs and waterbody REs (93.6\%), spatial confounding (93.7\%), low detection (96.2\%), detection slopes (93.6\%), exact Fisher/sandwich trend slopes (95.0\%), and fourth-corner traits $G$ (94.2\%), whereas naive presence--absence JSDMs collapse to 46.1\% coverage and fabricate spurious positive trends ($+0.101$ vs.\ $+0.003$ logit/yr). Automatic rank selection yields 0.00 false spatial or observer factors under the null (even with $\sigma_w=0.7$) and 2.00/2 exact spatial rank recovery under low detection ($r(\hat{R}_{\text{sp}},R^*)=0.888$). In a 100-replicate composite-null stress test on held-out site splits (zero environmental effects with active LVs, confounding, and waterbody REs), empirical false-confirmation rates are 0/100 (0.0\%) under exact \texttt{val\_refit} Universal Inference and 1/100 (1.0\%) under paired \texttt{train\_refit} predictive validation. Applied to the publicly released desensitized Flanders Odonata archive (467,126 sightings; 112,576 week-aggregated checklists across 6,092 waterbodies, 50 species, 15 years [2009--2023], and 441 observers), \texttt{autoJSDM} reaches full L-BFGS convergence in 490.1\,s (8.2\,min on 8 laptop threads; 1.09~CPU-hours)---roughly 1,230$\times$ faster wall-clock and 5,550$\times$ less CPU compute than the 7-day, 36-core Stan HMC fit of \citet{fajgenblat2025opportunistic}---naturally stops uncapped rank selection at 14 REML spatial GP and 17 observer axes, estimates strong persistent waterbody heterogeneity (median $\hat{\sigma}_w=2.24$, mean spatial signal 39.7\%) and 10.8\% phylogenetic signal (matching the 11.3\% posterior median in \citealt{fajgenblat2025opportunistic}), confirms all 5/5 model blocks on 1,219 disjoint validation waterbodies, and extrapolates 15-year richness across all 93,135 standing waterbodies in Flanders in 43.4\,s.
 
 \medskip
 \noindent
-\textbf{4.} By bringing massive-scale opportunistic and standard JSDMs from supercomputer weeks down to laptop minutes with calibrated frequentist guarantees and zero manual rank tuning, \texttt{autoJSDM} makes rigorous metacommunity inference immediately accessible for biodiversity monitoring, conservation assessment, microbiome time-series, camera trapping, and environmental DNA studies.
+\textbf{4.} By bringing converged, waterbody-marginalized opportunistic and standard JSDMs from HPC days down to laptop minutes with verified frequentist calibration under spatial confounding and low detection, \texttt{autoJSDM} makes rigorous metacommunity inference immediately accessible for biodiversity monitoring, conservation assessment, camera trapping, environmental DNA, and microbiome time-series studies.
 
 \medskip
-\noindent\textbf{Keywords:} automatic rank selection, citizen science, frequentist coverage, imperfect detection, joint species distribution modelling, occupancy modelling, spatial Gaussian processes, universal inference.
+\noindent\textbf{Keywords:} automatic rank selection, citizen science, frequentist coverage, Gauss--Hermite quadrature, imperfect detection, joint species distribution modelling, occupancy modelling, spatial confounding, universal inference.
 \end{abstract}
 
 \noindent\rule{\textwidth}{0.6pt}
@@ -126,26 +127,26 @@
 
 Understanding how environmental filtering, species traits, evolutionary history, dispersal limitation, and biotic interactions jointly structure ecological communities across space and time is a central goal of community ecology \citep{pollock2014jsdm,warton2015so,ovaskainen2017hmsc,ovaskainen2020jsdm}. Joint Species Distribution Models (JSDMs) operationalise this synthesis by combining multispecies generalised linear mixed models with low-rank latent factors that absorb unmeasured abiotic gradients and residual interspecific co-occurrence \citep{hui2015model,niku2019gllvm,tikhonov2020hmsc}.
 
-At the same time, biodiversity monitoring has been transformed by the explosive growth of opportunistically collected citizen-science portals such as GBIF, eBird, iNaturalist, and Waarnemingen.be / Observation.org \citep{isaac2014statistics,bowler2024treating}. Unlike standardised surveys, opportunistic records suffer from severe and structured imperfect detection: observers visit accessible or charismatic sites preferentially, sample unevenly across seasons, differ dramatically in taxonomic skill and reporting habits \citep{johnston2018observer}, and increase in total survey effort over time \citep{vanstrien2013opportunistic,guillera2014ignoring}. Ignoring these observation biases not only underestimates true occupancy and attenuates environmental associations, but also induces spurious positive temporal trends across entire biotas simply because more visits accumulate in recent years \citep{beissinger2016incorporating}.
+At the same time, biodiversity monitoring has been transformed by the explosive growth of opportunistically collected citizen-science portals such as GBIF, eBird, iNaturalist, and Waarnemingen.be / Observation.org \citep{isaac2014statistics,bowler2024treating}. Unlike standardised surveys, opportunistic records suffer from severe and structured imperfect detection: observers visit accessible or charismatic sites preferentially, sample unevenly across seasons, differ dramatically in taxonomic skill and reporting habits \citep{johnston2018observer}, and increase in total survey effort over time \citep{vanstrien2013opportunistic,guillera2014ignoring}. Moreover, repeated visits across multiple years at the same waterbody or site share persistent local microhabitat heterogeneity; ignoring persistent site-level random effects violates missing-at-random (MAR) revisit assumptions whenever sites yielding richer sightings are revisited preferentially in subsequent years.
 
-In a landmark synthesis, \citet{fajgenblat2025opportunistic} unified hierarchical multi-species site-occupancy models \citep{mackenzie2002estimating,dorazio2006estimating,doser2022spoccupancy,doser2023joint} with full HMSC-style spatiotemporal JSDMs, simultaneously estimating weekly cyclic phenology splines, observer--species detection latent factors, environmental associations, fourth-corner trait and phylogenetic partial pooling, smooth interannual trends, and B-spline projected spatial and spatiotemporal Gaussian-process (GP) co-occurrence factors \citep{monod2023regularised}. While ecologically transformative, their Bayesian Hamiltonian Monte Carlo (HMC) implementation in Stan \citep{carpenter2017stan} highlights three practical bottlenecks that limit routine adoption:
+In a landmark synthesis, \citet{fajgenblat2025opportunistic} unified hierarchical multi-species site-occupancy models \citep{mackenzie2002estimating,dorazio2006estimating,doser2022spoccupancy,doser2023joint} with full HMSC-style spatiotemporal JSDMs, simultaneously estimating weekly cyclic phenology splines, observer--species detection latent factors, environmental associations, fourth-corner trait and phylogenetic partial pooling, smooth interannual trends, persistent waterbody random effects, and B-spline projected spatial and spatiotemporal Gaussian-process (GP) co-occurrence factors \citep{monod2023regularised}. While ecologically transformative, their Bayesian Hamiltonian Monte Carlo (HMC) implementation in Stan \citep{carpenter2017stan} highlights three practical bottlenecks that limit routine adoption:
 
 \begin{enumerate}
-  \item \textbf{Prohibitive computational cost:} Fitting the Flanders Odonata archive (50 species across $\sim$112,600 checklists and 15 years) required 7~days across 36~HPC cores (6,048~CPU-hours), placing iterative model exploration, cross-validation, or larger taxonomic groups (e.g., hundreds of plants, birds, or insects) out of reach for most research groups.
+  \item \textbf{Prohibitive computational cost:} Fitting the Flanders Odonata archive (50 species across $\sim$112,600 checklists and 15 years) required 7~days across 36~HPC cores (6,048~CPU-hours); even highly optimised warm-started laptop HMC variants still require roughly three days to accumulate sufficient effective sample sizes for reliable uncertainty intervals.
   \item \textbf{Fixed latent dimensions:} The numbers of spatial, spatiotemporal, and observer latent factors must be chosen \textit{a priori} or tuned via repeated full-model refits---a strategy that becomes intractable when each fit takes days.
-  \item \textbf{Uncalibrated frequentist error rates:} Bayesian posterior credible intervals reflect the chosen priors rather than repeated-sampling coverage, and can undercover substantially under model misspecification or low detection probability. Moreover, post-hoc evaluation of whether an extracted latent factor or environmental block genuinely reflects signal beyond finite-sample noise remains difficult without exact post-selection inference.
+  \item \textbf{Uncalibrated frequentist error rates under hard regimes:} Approximate fast estimators (such as mean-field variational inference or naive complete-data EM Hessians) often recover reasonable point estimates while suffering catastrophic under-coverage when latent spatial factors, spatially confounded covariates, persistent site random effects, and low detection probabilities interact. Conversely, Bayesian posterior credible intervals reflect subjective priors rather than repeated-sampling frequentist coverage.
 \end{enumerate}
 
-Fast frequentist alternatives exist for standard perfect-detection JSDMs---including Laplace and variational approximations in \texttt{gllvm} \citep{niku2019gllvm} and GPU-accelerated Monte Carlo likelihood in \texttt{sjSDM} \citep{pichler2021sjsdm}---yet none unify multi-family standard JSDMs with full spatiotemporal site-occupancy models featuring cyclic phenology, observer-behaviour ordination, REML trait--phylogeny partial pooling, automatic Fisher-calibrated latent rank selection, and exact finite-sample Universal Inference.
+Fast frequentist alternatives exist for standard perfect-detection JSDMs---including Laplace and variational approximations in \texttt{gllvm} \citep{niku2019gllvm} and GPU-accelerated Monte Carlo likelihood in \texttt{sjSDM} \citep{pichler2021sjsdm}---yet none unify multi-family standard JSDMs with fully converged, waterbody-marginalized spatiotemporal site-occupancy models featuring REML spatial length-scale estimation, PQL de-shrunk phylogenetic meta-regression, automatic Fisher-calibrated rank selection, spatial-confounding Schur-complement sandwich confidence intervals, and site-split composite-null validation.
 
-To bridge this gap, we developed \texttt{autoJSDM}, a self-contained R/C++17 OpenMP package (zero external C++ dependencies beyond \texttt{Rcpp}) that brings modern penalised-likelihood matrix factorisation, exact occupancy--detection Expectation--Maximisation, and exact post-selection inference into a single fast ecological workflow. Our design priorities were threefold: (i)~keep the main user interface and statistical interpretation intuitive for practising ecologists and biostatisticians while mapping cleanly onto applied-statistics and machine-learning principles; (ii)~eliminate manual rank grids and cross-validation loops through principled Fisher-information thresholding; and (iii)~deliver rigorously calibrated frequentist confidence intervals and exact finite-sample validation directly on the marginalized occupancy likelihood. Technical derivations are isolated in Appendices~S1--S5 so that the main text remains transparent and application-oriented.
+To bridge this gap, we developed \texttt{autoJSDM}, a self-contained R/C++17 OpenMP package (zero external C++ dependencies beyond \texttt{Rcpp}) that brings exact Gauss--Hermite waterbody marginalization, compiled L-BFGS optimisation, Fellner--Schall REML hyperparameter estimation, and rigorously stress-tested frequentist inference into a single accessible workflow. Technical derivations are isolated in Appendices~S1--S5 so that the main text remains transparent and application-oriented.
 
 % =============================================================================
 % 2. Unified Model Formulation
 % =============================================================================
 \section{Unified Model Formulation}
 
-\texttt{autoJSDM} places standard (perfect-detection) JSDMs and opportunistic spatiotemporal site-occupancy JSDMs inside a single penalised-likelihood architecture (Figure~\ref{fig:arch}). Both modes share identical environmental, fourth-corner trait, phylogenetic, and B-spline spatial GP components, while occupancy mode wraps the ecological state inside an explicit visit-level Bernoulli detection model.
+\texttt{autoJSDM} places standard (perfect-detection) JSDMs and opportunistic spatiotemporal site-occupancy JSDMs inside a single penalised-likelihood architecture (Figure~\ref{fig:arch}). Both modes share identical environmental, fourth-corner trait, phylogenetic, and B-spline spatial GP components, while occupancy mode wraps the ecological state inside persistent waterbody random effects and a visit-level Bernoulli detection model.
 
 \begin{figure}[t]
 \centering
@@ -155,9 +156,9 @@ To bridge this gap, we developed \texttt{autoJSDM}, a self-contained R/C++17 Ope
   box/.style={rectangle, rounded corners=4pt, draw=meeNavy, fill=meeLight, thick,
               text width=3.55cm, align=center, minimum height=1.05cm, font=\small},
   core/.style={rectangle, rounded corners=5pt, draw=meeTeal, fill=meeTeal!12, very thick,
-               text width=4.3cm, align=center, minimum height=1.25cm, font=\small\bfseries},
+               text width=4.55cm, align=center, minimum height=1.25cm, font=\small\bfseries},
   outbox/.style={rectangle, rounded corners=4pt, draw=meeCoral, fill=meeCoral!8, thick,
-                 text width=3.7cm, align=center, minimum height=1.05cm, font=\small},
+                 text width=3.8cm, align=center, minimum height=1.05cm, font=\small},
   arr/.style={-{Stealth[length=2.4mm]}, thick, color=meeNavy}
 ]
   % Inputs column
@@ -166,14 +167,14 @@ To bridge this gap, we developed \texttt{autoJSDM}, a self-contained R/C++17 Ope
   \node[box, below=0.55cm of in2] (in3) {\textbf{Traits \& Phylogeny}\\$T$ ($S\times Q$), tree/cor $C$\\observer IDs};
 
   % Engine column
-  \node[core, right=1.3cm of in1, yshift=-0.25cm] (eng1) {Exact Monotone EM +\\$2\times 2$ Marginalized Newton\\{\normalfont\footnotesize $\tau_{u,j} = P(z_{u,j}=1\mid Y_u)$}};
-  \node[core, below=0.55cm of eng1] (eng2) {C++17 OpenMP M-Steps +\\REML Trait--Phylo Pooling\\{\normalfont\footnotesize Row-major IRLS, Pagel's $\rho$}};
-  \node[core, below=0.55cm of eng2] (eng3) {Automatic Rank Selection\\{\normalfont\footnotesize B-spline Spatial GP ($M_{\text{sp}}$ df)\\Observer ($O$ df) \& ST factors}};
+  \node[core, right=1.2cm of in1, yshift=-0.25cm] (eng1) {Exact 9-Pt GH Waterbody\\Marginalization + C++ L-BFGS\\{\normalfont\footnotesize Integrates out $z_{u,j}$ \& $r_{s,j}\sim\mathcal{N}(0,\sigma_{w,j}^2)$}};
+  \node[core, below=0.55cm of eng1] (eng2) {Outer REML Updates\\{\normalfont\footnotesize Fellner--Schall spatial $\lambda_{\text{sp},d}$,\\PQL phylo meta-regression ($\rho$)}};
+  \node[core, below=0.55cm of eng2] (eng3) {Automatic Rank Selection\\{\normalfont\footnotesize REML-edf spatial GP ($k_{\text{sp}}$),\\observer ($k_{\text{obs}}$) \& ST ($k_{\text{st}}$) axes}};
 
   % Inference & Outputs column
-  \node[outbox, right=1.3cm of eng1] (out1) {\textbf{Calibrated 95\% CIs}\\Exact Louis Hessian +\\site-clustered sandwich\\Student-$t$ traits $G$};
-  \node[outbox, below=0.55cm of out1] (out2) {\textbf{Universal Inference}\\Exact split-sample $e$-values\\FWER (Bonf.) \& e-BH FDR};
-  \node[outbox, below=0.55cm of out2] (out3) {\textbf{Ecological Products}\\Phenology, observer axes,\\co-occurrence $R$, 93k maps};
+  \node[outbox, right=1.2cm of eng1] (out1) {\textbf{Calibrated 95\% CIs}\\GH + Louis + Spatial Schur +\\Kass--Steffey + Fisher trends};
+  \node[outbox, below=0.55cm of out1] (out2) {\textbf{Site-Split Validation}\\Composite-null Universal Inf.\\\& paired predictive (\texttt{FWER/FDR})};
+  \node[outbox, below=0.55cm of out2] (out3) {\textbf{Ecological Products}\\Phenology, observer axes,\\co-occurrence $R$, GH 93k maps};
 
   % Arrows
   \draw[arr] (in1.east) -- (eng1.west);
@@ -187,271 +188,283 @@ To bridge this gap, we developed \texttt{autoJSDM}, a self-contained R/C++17 Ope
   \draw[arr] (eng3.east) -- (out3.west);
 \end{tikzpicture}%
 }
-\caption{Architecture of \texttt{autoJSDM}. Visit-level checklists or site-by-species community matrices enter a compiled C++17 OpenMP engine combining exact occupancy--detection EM with $2\times 2$ marginalized-likelihood Newton intercept acceleration, cache-aligned species-parallel IRLS, REML trait--phylogeny partial pooling, and automatic Fisher-calibrated rank selection across B-spline spatial GP, observer, and spatiotemporal latent spaces, followed by Louis/sandwich frequentist confidence intervals and exact finite-sample Universal Inference.}
+\caption{Architecture of \texttt{autoJSDM} v0.2.0. Visit-level checklists or site-by-species community matrices enter a compiled C++17 OpenMP engine combining exact 9-point Gauss--Hermite waterbody marginalization with fused L-BFGS optimisation, outer Fellner--Schall REML spatial smoothness and PQL de-shrunk phylogenetic meta-regression updates, and REML-edf automatic rank selection, followed by joint GH + Louis + spatial-Schur + Kass--Steffey frequentist CIs and site-split composite-null validation.}
 \label{fig:arch}
 \end{figure}
 
 \subsection{Standard (Perfect-Detection) Generalised JSDM}
 
-For standardised surveys recording $S$ species across $N$ sites in an $N \times S$ response matrix $Y$ (with arbitrary missing entries \texttt{NA} handled natively without imputation), \texttt{jsdm()} models each observed entry $Y_{i,j}$ via an exponential-family GLM with canonical or log link:
+For standardised surveys recording $S$ species across $N$ sites in an $N \times S$ response matrix $Y$ (with arbitrary missing entries \texttt{NA} handled natively without imputation), \texttt{jsdm()} models each observed entry $Y_{i,j}$ via an exponential-family GLM:
 \begin{equation}
   g\big(\mathbb{E}[Y_{i,j}]\big) = \eta_{i,j} = \bm{x}_i^\top \bm{\beta}_j + \bm{u}_i^\top \bm{v}_j,
   \label{eq:std}
 \end{equation}
-where $\bm{x}_i \in \mathbb{R}^P$ holds site covariates (including intercept), $\bm{\beta}_j \in \mathbb{R}^P$ are species-specific environmental slopes, and $\bm{u}_i \in \mathbb{R}^k$, $\bm{v}_j \in \mathbb{R}^k$ are site latent scores and species loadings defining the residual interspecific correlation matrix $R_{\text{sp}} = \mathrm{cor}(\bm{V}\bm{V}^\top)$. Supported families are Bernoulli--logit (presence--absence), Poisson--log and Negative Binomial NB2--log with automatic dispersion profiling (counts), Gaussian--identity with profile dispersion $\hat{\phi}$ (continuous measurements), and Gamma--log (positive biomass/cover). When site coordinates are supplied, the extracted site scores $\bm{U}$ are decomposed via GCV-tuned 2-D B-spline projection into smooth spatially autocorrelated ($\bm{U}_{\text{str}} = \bm{B}_{\text{sp}}\bm{A}_{\text{sp}}$) and unstructured site-level ($\bm{U}_{\text{unstr}}$) components, yielding the spatial signal fraction per latent axis.
+where $\bm{x}_i \in \mathbb{R}^P$ holds site covariates (including intercept), $\bm{\beta}_j \in \mathbb{R}^P$ are species-specific environmental slopes, and $\bm{u}_i \in \mathbb{R}^k$, $\bm{v}_j \in \mathbb{R}^k$ are site latent scores and species loadings defining the residual interspecific correlation matrix $R_{\text{sp}} = \mathrm{cor}(\bm{V}\bm{V}^\top)$. Supported families are Bernoulli--logit, Poisson--log, Negative Binomial NB2--log (with automatic dispersion profiling), Gaussian--identity (profile dispersion $\hat{\phi}$), and Gamma--log. When site coordinates are supplied, extracted site scores $\bm{U}$ are decomposed via GCV-tuned 2-D B-spline projection into smooth spatially autocorrelated ($\bm{U}_{\text{str}} = \bm{B}_{\text{sp}}\bm{A}_{\text{sp}}$) and unstructured site-level ($\bm{U}_{\text{unstr}}$) components.
 
-\subsection{Opportunistic Spatiotemporal Site-Occupancy JSDM}
+\subsection{Opportunistic Spatiotemporal Site-Occupancy JSDM with Persistent Waterbody Random Effects}
 
-For opportunistic citizen-science checklists collected across $N_{\text{sites}}$ sites, $T$ years, $O$ observers, and $W$ seasonal weeks, let $u \in \{1,\dots,U\}$ index visited site--year units $(s(u), t(u))$, and let $\mathcal{V}_u$ denote the contiguous block of visits $v$ made to unit $u$. True latent presence $z_{u,j} \in \{0,1\}$ of species $j$ in site--year $u$ follows a Bernoulli--logit ecological state model:
+For opportunistic citizen-science checklists collected across $N_{\text{sites}}$ sites (waterbodies), $T$ years, $O$ observers, and $W$ seasonal weeks, let $u \in \{1,\dots,U\}$ index visited site--year units $(s(u), t(u))$, let $\mathcal{U}_s = \{u : s(u) = s\}$ denote all surveyed years at waterbody $s$, and let $\mathcal{V}_u$ denote the contiguous block of visits $v$ made to unit $u$. True latent presence $z_{u,j} \in \{0,1\}$ of species $j$ in site--year $u$ follows a Bernoulli--logit ecological state model with a \textbf{persistent species-specific waterbody random effect} $r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)$ shared across all years $u \in \mathcal{U}_s$:
 \begin{equation}
-  z_{u,j} \sim \mathrm{Bernoulli}(\psi_{u,j}), \qquad
-  \mathrm{logit}(\psi_{u,j}) = \eta^{\text{occ}}_{u,j}
-  = \bm{x}^{\text{occ}\top}_{s(u)} \bm{\beta}_j
-  + f^{\text{time}}_j(t(u))
-  + \bm{u}^{\text{sp}\top}_{s(u)} \bm{v}^{\text{sp}}_j
-  + \bm{u}^{\text{st}\top}_{u} \bm{v}^{\text{st}}_j,
+  z_{u,j} \mid r_{s(u),j} \sim \mathrm{Bernoulli}(\psi_{u,j}), \qquad
+  \mathrm{logit}(\psi_{u,j}) = \eta^{\text{occ}}_{u,j} + r_{s(u),j},
   \label{eq:occ}
 \end{equation}
-combining site-level environmental associations $\bm{x}^{\text{occ}\top}_{s(u)} \bm{\beta}_j$, centred smooth species-specific interannual trends $f^{\text{time}}_j(t) = \bm{b}^{\text{time}}(t)^\top \bm{\gamma}_j$ penalised by a second-difference roughness matrix, $k_{\text{sp}}$ B-spline projected spatial GP latent factors $\bm{u}^{\text{sp}}_s = (\bm{B}_{\text{sp}} \bm{A}_{\text{sp}})_s$, and $k_{\text{st}}$ optional 3-D tensor-product spatiotemporal B-spline factors $\bm{u}^{\text{st}}_u = (\bm{B}_{\text{st}} \bm{A}_{\text{st}})_u$ \citep{monod2023regularised}.
+where the structured linear predictor combines environmental niches, smooth centred species-specific interannual trends, $k_{\text{sp}}$ REML-tuned 2-D B-spline projected spatial GP factors, and $k_{\text{st}}$ optional 3-D spatiotemporal tensor-product factors \citep{monod2023regularised}:
+\begin{equation}
+  \eta^{\text{occ}}_{u,j}
+  = \bm{x}^{\text{occ}\top}_{s(u)} \bm{\beta}_j
+  + \bm{b}^{\text{time}}(t(u))^\top \bm{\gamma}_j
+  + (\bm{B}_{\text{sp}}\bm{A}_{\text{sp}})_{s(u)}^\top \bm{v}^{\text{sp}}_j
+  + (\bm{B}_{\text{st}}\bm{A}_{\text{st}})_{u}^\top \bm{v}^{\text{st}}_j.
+\end{equation}
+Including $r_{s,j}$ directly captures persistent unmeasured local habitat quality (such as water chemistry, vegetation, or shading) and induces exact cross-year dependence within each waterbody, addressing revisit-driven MAR violations that site-clustered sandwich corrections alone cannot fix.
 
-Conditional on presence ($z_{u,j}=1$), detection during visit $v \in \mathcal{V}_u$ by observer $o(v)$ in week $w(v)$ follows a visit-level Bernoulli--logit observation model (and $Y_{v,j} = 0$ deterministically whenever $z_{u,j} = 0$, assuming negligible false positives):
+Conditional on presence ($z_{u,j}=1$), detection during visit $v \in \mathcal{V}_u$ by observer $o(v)$ in week $w(v)$ follows a visit-level Bernoulli--logit observation model ($Y_{v,j} = 0$ deterministically when $z_{u,j} = 0$):
 \begin{equation}
   Y_{v,j} \mid (z_{u,j}=1) \sim \mathrm{Bernoulli}(p_{v,j}), \qquad
   \mathrm{logit}(p_{v,j}) = \eta^{\text{det}}_{v,j}
   = \bm{x}^{\text{det}\top}_{v} \bm{\alpha}_j
-  + f^{\text{phen}}_j(w(v))
+  + \bm{b}^{\text{cyc}}(w(v))^\top \bm{\delta}_j
   + \bm{u}^{\text{obs}\top}_{o(v)} \bm{v}^{\text{obs}}_j,
   \label{eq:det}
 \end{equation}
-where $\bm{x}^{\text{det}}_v$ captures visit effort (e.g., checklist-length categories), $f^{\text{phen}}_j(w) = \bm{b}^{\text{cyc}}(w)^\top \bm{\delta}_j$ is a hierarchical cyclic B-spline over seasonal weeks shrinking each species' flight curve smoothly toward the metacommunity phenology mean $\bar{\bm{\delta}}$, and $\bm{u}^{\text{obs}\top}_{o(v)} \bm{v}^{\text{obs}}_j$ captures $k_{\text{obs}}$ observer--species detection axes (distinguishing taxonomic expertise and target-group preferences without inflating $U_{\text{obs}}$ to visit length).
+where $\bm{x}^{\text{det}}_v$ encodes checklist effort, $\bm{b}^{\text{cyc}}(w)^\top \bm{\delta}_j$ is a hierarchical cyclic B-spline over seasonal weeks shrinking toward the metacommunity phenology mean $\bar{\bm{\delta}}$, and $\bm{u}^{\text{obs}\top}_{o(v)} \bm{v}^{\text{obs}}_j$ captures $k_{\text{obs}}$ observer--species detection axes.
 
-Marginalising out the binary latent presence $z_{u,j}$ gives the exact site--year log-likelihood \citep{mackenzie2002estimating}:
+Crucially, because visits $\mathcal{V}_u$ only enter through the site--year detection log-likelihood $L_{\text{det},u,j} = \sum_{v \in \mathcal{V}_u}[Y_{v,j}\eta^{\text{det}}_{v,j} - \log(1+e^{\eta^{\text{det}}_{v,j}})]$ (which is completely independent of $r_{s,j}$!), integrating out both binary $z_{u,j}$ (analytically) and continuous $r_{s,j} \sim \mathcal{N}(0,\sigma_{w,j}^2)$ (via exact $Q=9$-point standard-normal Gauss--Hermite quadrature $\{(x_q, w_q)\}_{q=1}^9$) requires \emph{zero} additional passes over visits (Appendix~S1):
 \begin{equation}
-  \ell_{u,j} =
-  \begin{cases}
-    \log \psi_{u,j} + \sum_{v \in \mathcal{V}_u} \big[Y_{v,j}\eta^{\text{det}}_{v,j} - \log(1 + e^{\eta^{\text{det}}_{v,j}})\big], & \text{if } A_{u,j} = 1, \\[4pt]
-    \log\!\Big( (1 - \psi_{u,j}) + \psi_{u,j} \prod_{v \in \mathcal{V}_u} (1 - p_{v,j}) \Big), & \text{if } A_{u,j} = 0,
-  \end{cases}
+  \ell_{s,j} = \log \sum_{q=1}^{9} w_q \exp\!\Bigg(\sum_{u \in \mathcal{U}_s} \ell^{\text{cond}}_{u,j}\big(\eta^{\text{occ}}_{u,j} + \sigma_{w,j} x_q,\; L_{\text{det},u,j}\big)\Bigg),
   \label{eq:margll}
 \end{equation}
-where $A_{u,j} = \mathbb{I}(\sum_{v \in \mathcal{V}_u} Y_{v,j} > 0)$ indicates confirmed presence.
+where $\ell^{\text{cond}}_{u,j}(a, L) = \log\sigma(a) + L$ if $A_{u,j} = \mathbb{I}(\sum_{v\in\mathcal{V}_u}Y_{v,j}>0) = 1$, and $\log((1-\sigma(a)) + \sigma(a)e^L)$ if $A_{u,j}=0$.
 
-\subsection{Fourth-Corner Trait and Phylogenetic Partial Pooling}
+\subsection{PQL De-Shrunk REML Phylogenetic Meta-Regression Partial Pooling}
 
-As in HMSC \citep{ovaskainen2017hmsc} and \citet{fajgenblat2025opportunistic}, species-level slopes $\bm{B} = [\bm{\beta}_1,\dots,\bm{\beta}_S] \in \mathbb{R}^{P \times S}$ (and analogously detection slopes $\bm{A}_{\text{det}}$) borrow strength across species via a hierarchical trait--phylogeny prior:
+Species slopes $\bm{B} = [\bm{\beta}_1,\dots,\bm{\beta}_S] \in \mathbb{R}^{P \times S}$ (and detection slopes $\bm{A}_{\text{det}}$) borrow strength across species via the hierarchical trait--phylogeny model \citep{ovaskainen2017hmsc,pagel1999inferring}:
 \begin{equation}
   \bm{B}_{p,\cdot}^\top \sim \mathcal{N}_S\!\big(\bm{T}\bm{g}_p,\; \sigma_p^2\, \bm{C}(\rho)\big),
-  \qquad \bm{C}(\rho) = \rho\,\bm{C}_{\text{phylo}} + (1 - \rho)\,\bm{I}_S,
+  \qquad \bm{C}(\rho) = \rho\,\bm{C}_{\text{phylo}} + (1 - \rho)\,\bm{I}_S.
   \label{eq:eb}
 \end{equation}
-where $\bm{T} \in \mathbb{R}^{S \times Q}$ contains species traits (with intercept), $\bm{G} = [\bm{g}_1,\dots,\bm{g}_P]^\top \in \mathbb{R}^{P \times Q}$ is the fourth-corner trait--environment interaction matrix, $\bm{C}_{\text{phylo}}$ is an $S\times S$ phylogenetic or taxonomic correlation matrix, and $\rho \in [0,1]$ is Pagel's phylogenetic signal \citep{pagel1999inferring}. Crucially, rather than requiring subjective hyperpriors or slow MCMC sampling of $\bm{C}(\rho)^{-1}$, \texttt{autoJSDM} estimates $(\bm{G}, \bm{\sigma}^2, \rho)$ directly by 1-D profile REML while adding each species' Laplace slope sampling variance into the expected quadratic form (Appendix~S4), avoiding downward bias in $\hat{\sigma}_p^2$ and over-shrinkage of rare species.
+In occupancy models, naively plugging complete-data EM variances into unweighted GLS overstates species-level precision by up to an order of magnitude, causing rare species to be pulled aggressively toward trait predictions even in habitats where they were never observed; similarly, feeding already-shrunk MAP estimates directly back into meta-regression REML double-counts shrinkage and collapses $\hat{\sigma}_p^2$. \texttt{autoJSDM} v0.2.0 eliminates both pitfalls simultaneously via \textbf{PQL de-shrunk REML phylogenetic meta-regression} (Appendix~S4; \citealt{breslow1993approximate}): we reconstruct the exact working unshrunk species response $\tilde{b}_{p,j} = \hat{b}_{p,j} + v_{p,j}^{\text{data}}\tau_{p,j}^{\text{prev}}(\hat{b}_{p,j} - \mu_{p,j}^{\text{prev}})$ using each species' \emph{data-only} marginalized variance $v_{p,j}^{\text{data}}$ (computed strictly without trait/phylogeny priors from the exact GH + Louis + spatial-Schur Hessian), and maximise the exact marginal meta-regression REML log-likelihood of $\tilde{\bm{b}}_p \sim \mathcal{N}_S(\bm{T}\bm{g}_p,\; \sigma_p^2 \bm{C}(\rho) + \mathrm{diag}(v_{p,\cdot}^{\text{data}}))$. Poorly detected rare species are thus automatically down-weighted in estimating $(\bm{G}, \bm{\sigma}^2, \rho)$ and never over-shrunk.
 
 % =============================================================================
-% 3. Estimation, Automatic Rank Selection & Calibrated Inference
+% 3. Fast Estimation, Automatic Rank Selection & Calibrated Inference
 % =============================================================================
 \section{Fast Estimation, Automatic Rank Selection, and Calibrated Inference}
 
-\subsection{Exact Monotone EM with Joint \texorpdfstring{$2\times 2$}{2x2} Marginalized Intercept Acceleration}
+\subsection{Compiled C++17 OpenMP L-BFGS and Outer REML Hyperparameter Estimation}
 
-Direct joint optimisation of~\eqref{eq:margll} couples occupancy and detection parameters through the non-convex mixture term when $A_{u,j}=0$. By treating latent occupancy $z_{u,j}$ as missing data, the E-step posterior presence probability simplifies with zero floating-point underflow to (Appendix~S1):
-\begin{equation}
-  \tau_{u,j} = \mathbb{P}(z_{u,j}=1 \mid Y_{\mathcal{V}_u,j}) =
-  \begin{cases}
-    1, & A_{u,j} = 1, \\[3pt]
-    \sigma\!\Big(\eta^{\text{occ}}_{u,j} - \sum_{v \in \mathcal{V}_u} \log(1 + e^{\eta^{\text{det}}_{v,j}})\Big), & A_{u,j} = 0,
-  \end{cases}
-  \label{eq:estep}
-\end{equation}
-where $\sigma(x) = (1+e^{-x})^{-1}$. Conditional on $\tau_{u,j}$, the M-step decouples completely into two independent, convex, weighted logistic subproblems: (i)~an occupancy block with fractional target $\tau_{u,j}$ and unit weights across $U$ site--years, and (ii)~a detection block with binary target $Y_{v,j}$ and observation weights $\tau_{u(v),j}$ across $V$ visits. Each block updates all $S$ species in parallel via OpenMP-parallelised Cholesky IRLS using a single row-major transposition of each design matrix so inner loops remain L1-cache-contiguous.
+While occupancy EM is monotone, plain EM converges only linearly along coupled occupancy--detection--random-effect ridges and can require hundreds of iterations (hours on massive datasets) to reach true stationarity. \texttt{autoJSDM} v0.2.0 therefore uses only 6~fast EM sweeps (with joint $2\times 2$ intercept Newton acceleration) as a warm start, and then optimises the \emph{exact 9-point GH waterbody-marginalized penalised log-likelihood}~\eqref{eq:margll} jointly across all active parameter blocks ($\bm{B}_{\text{occ}}, \bm{B}_{\text{time}}, \bm{B}_{\text{det}}, \bm{B}_{\text{phen}}, \log\bm{\sigma}_w, \bm{A}_{\text{sp}}, \bm{V}_{\text{sp}}, \bm{A}_{\text{st}}, \bm{V}_{\text{st}}, \bm{U}_{\text{obs}}, \bm{V}_{\text{obs}}$) using an in-place compiled C++17 OpenMP L-BFGS solver \citep{nocedal1980updating} (\texttt{occ\_lbfgs\_cpp()}).
 
-A classical weakness of plain occupancy EM is slow linear convergence along the ridge between baseline occupancy intercept $\beta_{0,j}$ and baseline detection intercept $\alpha_{0,j}$ when detection probability $p_{v,j}$ is low. \texttt{autoJSDM} eliminates this bottleneck by prepending a closed-form $2\times 2$ Newton step directly on the \emph{exact marginalized} log-likelihood~\eqref{eq:margll} for $(\beta_{0,j}, \alpha_{0,j})$ before each E-step (Appendix~S2), using exact Louis missing-information curvatures with backtracking line search. In practice, this accelerates baseline convergence by roughly an order of magnitude while strictly preserving monotonicity of~\eqref{eq:margll}.
-
-\subsection{Automatic Fisher-Calibrated Latent-Dimension Selection}
-
-Rather than requiring the ecologist to pre-specify $(k_{\text{sp}}, k_{\text{obs}}, k_{\text{st}})$ or fit slow grids of models, \texttt{autoJSDM} selects each latent dimension in a single warm-started forward pass (observer factors, then spatial GP factors, then optional spatiotemporal factors, followed by joint EM polishing). Each candidate rank-$1$ factor is seeded from the leading singular pair of the Fisher-preconditioned score residual matrix, refined via monotone cyclic scoring (\texttt{grouped\_factor\_sweep\_cpp()} or sparse-row \texttt{basis\_factor\_sweep\_cpp()}), and accepted if and only if twice its \emph{exact marginalized} log-likelihood gain exceeds a Fisher-calibrated threshold $\tau(S_d, m_{\text{eff}}, S)$ (Appendix~S5):
+Two zero-approximation algebraic fusions make each L-BFGS iteration remarkably fast: (i)~a single-exponential overflow-safe helper computes both $\sigma(d)$ and $\log(1+e^d)$ in Pass~A so Pass~C performs zero transcendental calls, and (ii)~fusing Pass~B via $P_{0,u} = e^{L_{\text{det},u}}$ and L1-caching $(\psi_{u,q}, \tau_{u,q})$ per waterbody cuts transcendental evaluations 4$\times$ (from 8 to 2 per $(u,q)$ pair) while matching finite-difference gradients to $<10^{-4}$ across all 12 parameter blocks. Between outer L-BFGS polishes (\texttt{n\_outer\_reml = 3}), \texttt{autoJSDM} updates all hyperparameters from the marginalized likelihood:
 \begin{itemize}
-  \item \texttt{ic = "prediction"} (default): generalised Gavish--Donoho / Baik--Ben Arous--P{\'e}ch{\'e} (BBP) hard-threshold risk \citep{gavish2014optimal}, calibrated to each factor's local Fisher energy $S_d$ so that retained axes strictly improve out-of-sample predictive risk;
-  \item \texttt{ic = "support"}: finite-sample Gordon / random-matrix operator-norm bound $(\sqrt{m_{\text{eff}}} + \sqrt{S} + \sqrt{2\log(1/\alpha)})^2$, controlling false latent-factor discovery at level $\alpha$;
-  \item \texttt{ic = "bic"}: classical $(m_{\text{eff}} + S - 1)\log(n_{\text{eff}})$ penalty.
+  \item \textbf{Spatial GP smoothness (length-scales):} Exact Fellner--Schall / Wood REML updates \citep{wood2017pql} (\texttt{spatial\_reml\_update\_cpp()}) estimate a separate smoothness parameter $\lambda_{\text{sp},d} = \mathrm{edf}_d / (\bm{a}_d^\top \bm{S}_{\text{sp}} \bm{a}_d)$ and effective degrees of freedom $\mathrm{edf}_d = M_{\text{sp}} - \lambda_{\text{sp},d}\mathrm{tr}(\bm{S}_{\text{sp}}\bm{H}_{aa,d}^{-1})$ for every spatial latent axis $d$, allowing broad biogeographical gradients and fine local clusters to adopt distinct spatial length-scales automatically;
+  \item \textbf{Loading precisions, spline penalties, and trait--phylogeny REML:} Updated via Empirical-Bayes quadratic expectations and PQL de-shrunk phylogenetic meta-regression.
 \end{itemize}
 
-A critical methodological insight emerged when scaling from moderate simulations to massive regional datasets: when site coordinates are provided (\texttt{spatial\_smooth = TRUE}), calibrating spatial factors directly in the $M_{\text{sp}}$-dimensional 2-D B-spline GP basis sets $m_{\text{eff}} = \min(M_{\text{sp}}, N_{\text{sites}} - P_{\text{occ}})$ (e.g., $M_{\text{sp}} \approx 65$ active spatial knots covering Flanders) rather than penalising $N_{\text{sites}} = 6{,}092$ unstructured site parameters. Smooth biogeographical co-occurrence gradients are therefore detected with orders-of-magnitude higher statistical power while preventing overfitting to isolated sites.
+\subsection{Automatic REML-edf Fisher-Calibrated Latent-Dimension Selection}
 
-\subsection{Calibrated Frequentist Confidence Intervals and Exact Universal Inference}
+Latent dimensions $(k_{\text{obs}}, k_{\text{sp}}, k_{\text{st}})$ are selected in a single warm-started forward pass without manual rank grids or cross-validation. Crucially, to prevent persistent waterbody random effects $\sigma_{w,j}$ from swallowing smooth shared spatial co-occurrence patterns before spatial factors are tested, candidate spatial and spatiotemporal axes are seeded directly from the exact GH-marginalized site score (which equals $\hat{r}_{s,j}/\sigma_{w,j}^2$ by Tweedie's identity) and evaluated via 25 fast L-BFGS steps with detection fixed (\texttt{fix\_det = TRUE}, skipping visit passes completely) so $\sigma_{w,j}$ smoothly hands shared regional structure over to $(\bm{A}_{\text{sp}}, \bm{V}_{\text{sp}})$ and de-confounds $\bm{X}_{\text{occ}}$. Each candidate factor is accepted if and only if twice its exact GH-marginalized log-likelihood gain exceeds the Fisher-calibrated threshold $\tau(S_d, m_{\text{eff}}, S)$ (Appendix~S5; \citealt{gavish2014optimal}), where $m_{\text{eff}} = \mathrm{edf}_d$ uses the penalised smooth B-spline effective degrees of freedom rather than raw knot count $M_{\text{sp}}$ so finer spatial grids never artificially inflate the rank penalty. Whenever an automatically selected rank hits \texttt{max\_rank} or \texttt{max\_obs\_rank}, \texttt{print.autoJSDM()} explicitly flags \texttt{[hit cap]}.
 
-In EM-fitted occupancy models, inverting only the complete-data M-step Hessian systematically underestimates standard errors because it ignores uncertainty in latent presences $z_{u,j}$ and occupancy--detection coupling. \texttt{autoJSDM} avoids this trap entirely by differentiating the exact marginalized log-likelihood~\eqref{eq:margll} analytically per species $j$ (Appendix~S2--S3), obtaining the full $(P_{\text{occ}}+P_{\text{det}}) \times (P_{\text{occ}}+P_{\text{det}})$ observed information matrix $\bm{H}^{\text{obs}}_j$ including Louis's exact missing-information correction and cross-block occupancy--detection curvature $\bm{H}_{od,j}$. Grouping unit scores by site $s \in \{1,\dots,N_{\text{sites}}\}$ yields the site-clustered Huber--White sandwich covariance \citep{huber1967behavior,white1982maximum,louis1982finding}:
-\begin{equation}
-  \widehat{\mathrm{Cov}}_{\text{sand}}(\hat{\bm{\theta}}_j)
-  = (\bm{H}^{\text{obs}}_j + \bm{\Lambda}_j)^{-1}
-    \Bigg(\sum_{s=1}^{N_{\text{sites}}} \bm{g}_{s,j}\bm{g}_{s,j}^\top\Bigg)
-    (\bm{H}^{\text{obs}}_j + \bm{\Lambda}_j)^{-1},
-  \label{eq:sand}
-\end{equation}
-which accounts simultaneously for imperfect detection, within-site repeated visits across years, and mild misspecification. For the fourth-corner trait matrix $\bm{G}$ estimated by GLS across $S$ species, \texttt{confint(..., parm = "traits")} uses exact finite-species Student-$t$ quantiles with $\mathrm{df} = S - Q$.
+\subsection{Calibrated Frequentist CIs Under Spatial Confounding \& Site-Split Validation}
 
-Finally, because latent factor selection and complex spatial models violate classical Wilks chi-square regularity, \texttt{validate\_jsdm()} implements exact finite-sample split-sample \textbf{Universal Inference} \citep{wasserman2020universal}. Given a frozen model $\hat{\theta}_1$ fitted strictly on a training split and an independent validation split $\mathcal{D}_2$ (held-out visits or sites), deleting any block or individual latent axis $h$ yields an exact log $e$-value $\log E_h = \ell_{\mathcal{D}_2}(\hat{\theta}_1) - \ell_{\mathcal{D}_2}(\hat{\theta}_{1,-h})$ evaluated directly on the exact marginalized occupancy or GLM log-likelihood. Multiplicity across all tested blocks is controlled rigorously at any sample size via weighted Bonferroni (\texttt{control = "FWER"}) or weighted e-BH (\texttt{control = "FDR"}; \citealt{wang2022false}).
+To preserve nominal 95\% frequentist coverage even when spatial latent factors correlate strongly with environmental covariates and detection probabilities are low, \texttt{occ\_joint\_info\_cpp()} differentiates the exact 9-point GH waterbody-marginalized log-likelihood~\eqref{eq:margll} analytically over the full stacked species parameter vector $\bm{\theta}_j = (\bm{\beta}_j^\top, \bm{\gamma}_j^\top, \bm{\alpha}_j^\top, \bm{\delta}_j^\top)^\top$ (Appendix~S2--S3):
+\begin{enumerate}
+  \item \textbf{Exact GH + Louis Missing Information:} Captures both occupancy--detection missing information (including cross-block $\bm{H}_{od,j}$) and exact between-node GH variance from integrating out $r_{s,j}$.
+  \item \textbf{Exact Spatial-Confounding Schur Complement:} Propagates uncertainty from the smooth spatial GP field $\bm{a}_j$ with implied species-level prior precision $v_{\text{sp},j}^{-1}\bm{S}_{\text{sp}}$ ($v_{\text{sp},j} = \sum_d V_{j,d}^2/\lambda_{\text{sp},d}$) directly into $\bm{\theta}_j$:
+  \begin{equation}
+    \bm{H}^{\text{marg}}_j = \bm{H}_{\theta\theta,j} - \bm{H}_{\theta a,j}\big(\bm{H}_{aa,j} + v_{\text{sp},j}^{-1}\bm{S}_{\text{sp}}\big)^{-1}\bm{H}_{\theta a,j}^\top,
+    \label{eq:schur}
+  \end{equation}
+  paired with spatial-projected site-clustered Huber--White scores $\tilde{\bm{g}}_{s,j} = \bm{g}_{s,j} - \bar{g}_{o,s,j}\bm{Z}_j^\top\bm{b}_{\text{sp},s}$ so sandwich variances never double-count the Schur correction (with an analogous Laplace + Schur kernel \texttt{glm\_schur\_cov\_cpp()} for standard JSDMs).
+  \item \textbf{Kass--Steffey Hyperparameter Variance \& Exact Trend SEs:} When partial pooling is active, \texttt{autoJSDM} adds the exact \citet{kass1989approximate} hyperparameter variance correction $\Delta_{p,j}^{\text{KS}} = [v_{p,j}^{\text{data}}/(v_{p,j}^{\text{data}} + \tau_{p,j}^{-1})]^2 \bm{t}_j^\top \widehat{\mathrm{Cov}}(\hat{\bm{g}}_p)\bm{t}_j$. Interannual trend slope SEs in \texttt{confint(..., parm = "trends")} and trend bands in \texttt{predict\_trends()} are computed strictly from the exact joint Fisher and sandwich covariance blocks of $(\beta_{0,j}, \bm{\gamma}_j)$---never from curve-nonlinearity residuals.
+\end{enumerate}
+
+For out-of-sample model validation, holding out individual visits within already-trained waterbodies violates independence because latent presences $z_{u,j}$ and waterbody effects $r_{s,j}$ are shared within a site, and deleting collinear covariates without refitting nuisances destroys composite-null validity. \texttt{autoJSDM} v0.2.0 therefore provides \texttt{split\_opportunistic\_data(..., by = "site")} (issuing an automatic warning if validation sites overlap training sites on occupancy hypotheses) and supports two complementary validation modes in \texttt{validate\_jsdm()}:
+\begin{itemize}
+  \item \textbf{Exact composite-null Universal Inference (\texttt{null\_mode = "refit"}):} Refits the composite-null MLE $\hat{\theta}_{0,\text{val}}$ directly on held-out sites $\mathcal{D}_2$ via compiled L-BFGS, guaranteeing exact finite-sample $\mathbb{E}_{\theta_0}[E] \le 1$ with weighted Bonferroni FWER or weighted e-BH FDR \citep{wasserman2020universal,wang2022false}. Because freely refitting $d_{\text{nuis}}$ nuisance parameters on $\mathcal{D}_2$ carries an inherent finite-sample $-\frac{1}{2}(1 + n_{\text{val}}/n_{\text{train}})d_{\text{nuis}}$ power tax \citep{tse2022universal}, \texttt{val\_refit} is strictly valid (0\% null FWER) and powerful on high-information blocks (phenology, observer factors) while conservative when $d_{\text{nuis}}$ is large relative to $n_{\text{val}}$.
+  \item \textbf{Site-split paired predictive validation (\texttt{null\_mode = "train\_refit"}):} Refits the reduced null model $\hat{\theta}_{0,\text{train}}$ strictly on the training split $\mathcal{D}_1$ using the exact same REML regularisation priors as $\hat{\theta}_1$, then evaluates independent per-site GH-marginalized log-likelihood differences $\Delta_s = \ell_s(\hat{\theta}_1) - \ell_s(\hat{\theta}_{0,\text{train}})$ across held-out sites $s \in \mathcal{D}_2$ via a one-sided paired $t$-test (Bonferroni FWER / BH FDR). Both full and null models stand on identical regularisation footing before touching $\mathcal{D}_2$, eliminating the nuisance-df power tax while maintaining empirical null FWER $\le \alpha$.
+\end{itemize}
 
 % =============================================================================
 % 4. Software Architecture & Workflow
 % =============================================================================
 \section{Software Overview and Workflow}
 
-\texttt{autoJSDM} is implemented as an R package backed by seven compiled C++17 OpenMP kernels (\texttt{src/jsdm\_engine.cpp}) requiring no external C++ libraries beyond \texttt{Rcpp}, and depending only on base/recommended R packages (\texttt{stats}, \texttt{utils}, \texttt{parallel}, \texttt{splines}, \texttt{mgcv}). Table~\ref{tab:api} summarises the core user interface. All OpenMP reductions are ordered deterministically, guaranteeing reproducible results across thread counts.
+\texttt{autoJSDM} is implemented as an R package backed by twelve compiled C++17 OpenMP kernels (\texttt{src/jsdm\_engine.cpp} and \texttt{src/jsdm\_marginal.cpp}) with zero external C++ dependencies beyond \texttt{Rcpp} and deterministic OpenMP reductions across thread counts. Table~\ref{tab:api} summarises the core user interface.
 
 \begin{table}[t]
 \centering
-\caption{Core user-facing functions in \texttt{autoJSDM} (v0.1.0).}
+\caption{Core user-facing functions in \texttt{autoJSDM} (v0.2.0).}
 \label{tab:api}
 \small
-\begin{tabular}{@{}p{4.3cm}p{10.8cm}@{}}
+\begin{tabular}{@{}p{4.8cm}p{10.8cm}@{}}
 \toprule
 \textbf{Function} & \textbf{Purpose} \\
 \midrule
-\texttt{jsdm()} & Unified entry point fitting standard exponential-family JSDMs (\texttt{"binomial"}, \texttt{"poisson"}, \texttt{"nb"}, \texttt{"gaussian"}, \texttt{"gamma"}) with native \texttt{NA}, or auto-dispatching to site-occupancy mode when visit metadata are supplied. \\
-\texttt{occ\_jsdm()} & Explicit interface for spatiotemporal site-occupancy JSDMs with cyclic phenology splines, observer factors, smooth trends, and B-spline spatial/spatiotemporal GP factors. \\
-\texttt{prep\_opportunistic\_data()} & Organises raw visit-level checklists into contiguous site--year blocks while preserving integer indices across splits; also ingests \citet{fajgenblat2025opportunistic} \texttt{datalist} objects directly. \\
-\texttt{confint()} & Calibrated frequentist CIs (\texttt{"occupancy"}, \texttt{"detection"}, \texttt{"traits"}, \texttt{"trends"}) using exact Louis observed information, site-clustered Huber--White sandwich, and Student-$t$ GLS. \\
-\texttt{validate\_jsdm()} & Exact finite-sample split-sample Universal Inference (\texttt{control = "FWER"} or \texttt{"FDR"}) across environmental, phenological, temporal, spatial, observer, and spatiotemporal blocks. \\
-\texttt{predict\_occupancy()}, \texttt{predict\_richness()}, \texttt{predict\_phenology()}, \texttt{predict\_trends()} & Fast regional extrapolation (including 3-D spatiotemporal B-spline projection onto arbitrary new coordinates), waterbody richness trajectories, relative seasonal activity, and delta-method trend bands. \\
-\texttt{species\_associations()}, \texttt{plot()} & Residual co-occurrence / observer correlation matrices and publication-ready \texttt{ggplot2} visualisations (\texttt{"associations"}, \texttt{"effects"}, \texttt{"traits"}, \texttt{"phenology"}, \texttt{"observer"}, \texttt{"trends"}). \\
-\texttt{sim\_jsdm()}, \texttt{sim\_opportunistic\_jsdm()} & Synthetic metacommunity and citizen-science benchmark generators with known ground truth. \\
+\texttt{jsdm()} & Unified entry point fitting standard exponential-family JSDMs (\texttt{"binomial"}, \texttt{"poisson"}, \texttt{"nb"}, \texttt{"gaussian"}, \texttt{"gamma"}) with native \texttt{NA} and spatial-Schur sandwich CIs, or auto-dispatching to site-occupancy mode when visit metadata are supplied. \\
+\texttt{occ\_jsdm()} & Spatiotemporal site-occupancy JSDM integrating out $z_{u,j}$ and persistent waterbody random effects $r_{s,j}$ via exact 9-pt GH quadrature, compiled C++17 OpenMP L-BFGS, REML spatial smoothness, PQL phylogenetic meta-regression, and automatic rank selection. \\
+\texttt{prep\_opportunistic\_data()},\newline \texttt{split\_opportunistic\_data()} & Organises raw checklists (or \citealt{fajgenblat2025opportunistic} \texttt{datalist} objects) into contiguous site--year blocks and creates disjoint site-level (\texttt{by = "site"}) or visit-level splits. \\
+\texttt{confint()} & Calibrated frequentist CIs (\texttt{"occupancy"}, \texttt{"detection"}, \texttt{"traits"}, \texttt{"trends"}) using exact GH + Louis + spatial-Schur + Kass--Steffey observed/sandwich covariances and Student-$t$ fourth-corner meta-regression. \\
+\texttt{validate\_jsdm()} & Site-split out-of-sample validation supporting exact composite-null Universal Inference (\texttt{null\_mode = "refit"}) and paired site-clustered predictive validation (\texttt{null\_mode = "train\_refit"}) with FWER or FDR control. \\
+\texttt{predict\_occupancy()},\newline \texttt{predict\_richness()},\newline \texttt{predict\_phenology()},\newline \texttt{predict\_trends()} & Fast GH-marginalized regional extrapolation onto arbitrary new sites/waterbodies, richness trajectories, seasonal activity curves, and exact joint-Fisher delta-method trend bands. \\
+\texttt{species\_associations()},\newline \texttt{plot()} & Residual co-occurrence / observer correlation matrices and publication-ready \texttt{ggplot2} plots (\texttt{"associations"}, \texttt{"effects"}, \texttt{"traits"}, \texttt{"phenology"}, \texttt{"observer"}, \texttt{"trends"}). \\
+\texttt{sim\_jsdm()},\newline \texttt{sim\_opportunistic\_jsdm()} & Synthetic metacommunity and citizen-science benchmark generators supporting spatial confounding (\texttt{spatial\_cov\_corr}), persistent site random effects (\texttt{site\_re\_sd}), and null-environment stress tests (\texttt{zero\_env}). \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-A complete opportunistic JSDM workflow with split-sample Universal Inference and regional richness extrapolation takes only a few lines of R:
 
 \begin{lstlisting}
 library(autoJSDM)
 
-# 1. Fit full spatiotemporal site-occupancy JSDM (auto-selects all latent ranks)
+# 1. Split strictly by independent sites/waterbodies & fit converged occupancy JSDM
+sp  <- split_opportunistic_data(dat_full, frac_train = 0.80, by = "site", seed = 2025)
 fit <- occ_jsdm(
-  dat_train,
-  ic = "prediction", max_rank = 10, max_obs_rank = 5, max_st_rank = 3,
-  partial_pooling = TRUE, temporal_trends = TRUE, ncores = 4
+  sp$train, ic = "prediction",
+  max_rank = 25, max_obs_rank = 35, max_st_rank = 6, n_spatial_knots = 14,
+  site_re = TRUE, use_lbfgs = TRUE, partial_pooling = TRUE, ncores = 8
 )
 
-# 2. Calibrated 95% frequentist CIs & exact finite-sample Universal Inference
+# 2. Calibrated 95% CIs (GH + Louis + spatial-Schur + exact Fisher trends) & site-split validation
 ci_env <- confint(fit, parm = "occupancy", level = 0.95, type = "sandwich")
-ci_tr  <- confint(fit, parm = "traits",    level = 0.95)
-ui_res <- validate_jsdm(fit, dat_val, alpha = 0.05, control = "FWER")
+ci_tr  <- confint(fit, parm = "trends",    level = 0.95, type = "sandwich")
+val_pr <- validate_jsdm(fit, sp$val, train_data = sp$train, null_mode = "train_refit")
+val_ui <- validate_jsdm(fit, sp$val, null_mode = "refit")
 
-# 3. Extrapolate occupancy & 15-year richness change to all 93,135 regional waterbodies
+# 3. GH-marginalized regional richness extrapolation across all 93,135 waterbodies
 rich <- predict_richness(fit, X_new = X_all93k, coords_new = coords_all93k)
-plot(fit, type = "associations"); plot(fit, type = "phenology")
 \end{lstlisting}
 
 % =============================================================================
-% 5. Simulation Benchmarks
+% 5. Adversarial Simulation Benchmarks
 % =============================================================================
-\section{Simulation Benchmarks: Coverage, Bias, Rank Recovery, and Universal Inference}
+\section{Adversarial Simulation Benchmarks: Coverage, Bias, Rank Recovery, and Composite-Null Validation}
 
-We evaluated \texttt{autoJSDM} across 20 independent Monte Carlo replicates (\texttt{benchmarks/01\_coverage\_and\_bias.R}, 4~OpenMP threads) spanning four core statistical properties: (i)~empirical 95\% frequentist CI coverage for standard JSDMs ($N=180$ sites, $S=20$ species) and opportunistic occupancy JSDMs ($N=140$ sites, $T=6$ years, $S=18$ species, $O=25$ observers, $V=2{,}800$ visits, baseline detection logit $-0.5$, 2.5$\times$ increase in volunteer visit rate from year~1 to year~6 while true mean species trend is $-0.15$ logit/yr); (ii)~bias removal relative to a naive presence--absence JSDM fitted to collapsed site--year detections $A_{u,j}$; (iii)~automatic latent-dimension recovery under null ($k_{\text{sp}}=k_{\text{obs}}=0$) and signal ($k_{\text{sp}}=k_{\text{obs}}=2$) regimes; and (iv)~exact finite-sample Universal Inference null FWER and signal power (65/35 visit split, $\alpha = 0.05$).
+Rather than evaluating frequentist calibration only in simplified $k=0$ settings, we stress-tested \texttt{autoJSDM} v0.2.0 across progressively harder regimes (\texttt{benchmarks/01\_coverage\_and\_bias.R}, 20 Monte Carlo replicates for coverage/bias/rank + 100 replicates for composite-null validation, 4~OpenMP threads):
+\begin{enumerate}
+  \item \textbf{Standard Binomial JSDM with latent factors + spatial confounding:} $N=180$ sites, $S=18$ species, $k=2$, \texttt{spatial\_cov\_corr = 0.6};
+  \item \textbf{Occupancy JSDM with active latent factors + persistent waterbody REs:} $N=140$ sites, $T=6$ years, $S=18$ species, $O=25$ observers, $V=3{,}000$ visits (2.5$\times$ effort boom over time), $k_{\text{sp}}=2$, $k_{\text{obs}}=2$, $\sigma_w = 0.7$, baseline detection logit $-0.6$ (also benchmarked against naive presence--absence JSDM);
+  \item \textbf{Occupancy JSDM + spatial confounding:} adding \texttt{spatial\_cov\_corr = 0.6};
+  \item \textbf{Hardest regime (+ Odonata-level low detection):} $V=4{,}500$ visits, $k_{\text{sp}}=2$, $k_{\text{obs}}=2$, \texttt{spatial\_cov\_corr = 0.6}, $\sigma_w = 0.7$, baseline detection logit $-1.8$ ($\sim$14\% detection probability), also comparing v0.2.0 exact Fisher/sandwich trend CIs against a legacy curve-nonlinearity heuristic;
+  \item \textbf{100-replicate composite-null validation stress test:} \texttt{zero\_env = TRUE} \emph{with} active spatial factors ($k_{\text{sp}}=2$), observer factors ($k_{\text{obs}}=2$), spatial confounding ($0.6$), persistent waterbody REs ($\sigma_w=0.7$), seasonal phenology, and trends, evaluated strictly on 65/35 \textbf{site-level splits} under both \texttt{val\_refit} and \texttt{train\_refit} ($\alpha=0.05$ FWER).
+\end{enumerate}
 
 \begin{table}[t]
 \centering
-\caption{Monte Carlo benchmark results across 20 independent replicates (4~OpenMP threads; mean fit time per 2,800-visit spatiotemporal occupancy JSDM $= 0.41$\,s). Nominal 95\% CI target $= 95.0\%$; nominal Universal Inference null FWER $\le 5.0\%$.}
+\caption{Adversarial Monte Carlo benchmark results for \texttt{autoJSDM} v0.2.0 (20 replicates for coverage/bias/rank; 100 replicates for composite-null validation; 100\% L-BFGS convergence, mean fit time 4.8--6.2\,s on 4 threads). Nominal 95\% CI target $= 95.0\%$; nominal null FWER $\le 5.0\%$.}
 \label{tab:sim}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrr@{}}
 \toprule
-\textbf{Evaluation Dimension} & \textbf{Metric / Parameter Block} & \textbf{\texttt{autoJSDM}} & \textbf{Naive JSDM} \\
+\textbf{Evaluation Dimension} & \textbf{Stress-Test Regime / Metric} & \textbf{\texttt{autoJSDM} v0.2} & \textbf{Naive / Legacy} \\
 \midrule
-\multirow{5}{*}{\textbf{95\% CI Coverage}}
-  & Standard Binomial JSDM (observed / sandwich) & \textbf{94.6\% / 95.3\%} & --- \\
-  & Occupancy slopes $\beta_{\text{occ}}$ (Louis / sandwich) & \textbf{95.2\% / 95.6\%} & 68.4\% \\
-  & Detection slopes $\beta_{\text{det}}$ (Louis / sandwich) & \textbf{93.6\% / 93.6\%} & --- \\
-  & Fourth-corner trait matrix $G$ (Student-$t$) & \textbf{90.0\%} & --- \\
+\multirow{7}{*}{\textbf{95\% CI Coverage}}
+  & Standard Binomial JSDM ($k=2$ + spatial conf.\ $0.6$; obs / sand) & \textbf{97.4\% / 97.6\%} & --- \\
+  & Occupancy slopes ($k_{\text{sp}}=k_{\text{obs}}=2, \sigma_w=0.7$; obs / sand) & \textbf{93.2\% / 93.6\%} & 46.1\% \\
+  & Occupancy slopes + spatial confounding ($0.6$; obs / sand) & \textbf{93.7\% / 93.7\%} & --- \\
+  & Occupancy + confounding + low detection ($-1.8$; obs / sand) & \textbf{96.2\% / 96.2\%} & --- \\
+  & Detection slopes under low detection ($-1.8$; sand) & \textbf{93.6\%} & --- \\
+  & Interannual trend slopes (exact Fisher / sandwich) & \textbf{93.9\% / 95.0\%} & 74.7\%$^\dagger$ \\
+  & Fourth-corner trait matrix $G$ (PQL REML Student-$t$) & \textbf{94.2\%} & --- \\
 \midrule
 \multirow{4}{*}{\textbf{Accuracy \& Bias}}
-  & Environmental slope correlation $r(\hat{\beta},\beta^*)$ & \textbf{0.991} & 0.982 \\
-  & Environmental slope RMSE & \textbf{0.113} & 0.242 \\
-  & Mean occupancy bias ($\bar{\hat{\psi}} - \bar{\psi}^*$) & \textbf{$-0.001$} & $-0.080$ \\
-  & Interannual trend bias under effort boom (logit/yr) & \textbf{$-0.004$} & $+0.197$ \\
+  & Environmental slope correlation $r(\hat{\beta},\beta^*)$ / RMSE & \textbf{0.981 / 0.161} & 0.962 / 0.353 \\
+  & Mean occupancy bias ($\bar{\hat{\psi}} - \bar{\psi}^*$) & \textbf{$-0.0030$} & $-0.0843$ \\
+  & Interannual trend bias under 2.5$\times$ effort boom (logit/yr) & \textbf{$+0.0033$} & $+0.1006$ \\
+  & Persistent waterbody RE recovery $\bar{\hat{\sigma}}_w$ (true $0.70$) & \textbf{0.650} (sig) / \textbf{0.591} (null) & --- \\
 \midrule
 \multirow{3}{*}{\textbf{Auto Rank Recovery}}
-  & Null ($k=0$): spatial / observer (\texttt{support} \& \texttt{prediction}) & \textbf{0.00 / 0.00} & --- \\
-  & Signal ($k=2$): spatial / observer (\texttt{prediction}) & \textbf{1.95 / 2.00} & --- \\
-  & Residual co-occurrence correlation $r(\hat{R}_{\text{sp}}, R_{\text{sp}}^*)$ & \textbf{0.889} & --- \\
+  & Null ($k=0$ WITH $\sigma_w=0.7$): spatial / observer (\texttt{sup} \& \texttt{pred}) & \textbf{0.00 / 0.00} & --- \\
+  & Hard signal ($k=2$, low det, conf, $\sigma_w=0.7$): spatial / observer & \textbf{2.00 / 2.25} & --- \\
+  & Residual co-occurrence correlation $r(\hat{R}_{\text{sp}}, R_{\text{sp}}^*)$ & \textbf{0.888} & --- \\
 \midrule
-\multirow{2}{*}{\textbf{Universal Inference}}
-  & Empirical null FWER ($\alpha = 0.05$) & \textbf{0.0\%} & --- \\
-  & Confirmation power (Env / Phen / Spatial / Observer) & \textbf{100\% / 100\% / 100\% / 100\%} & --- \\
+\multirow{3}{*}{\textbf{Site-Split Validation}}
+  & 100-rep composite-null env FWER: exact UI (\texttt{val\_refit}) & \textbf{0 / 100 (0.0\%)} & --- \\
+  & 100-rep composite-null env FWER: paired (\texttt{train\_refit}) & \textbf{1 / 100 (1.0\%)} & --- \\
+  & Site-split power (\texttt{train\_refit}, 49 val sites): Env / Phen / Obs / Sp & \textbf{100 / 100 / 100 / 15\%} & --- \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
+\vspace{0.25em}
+\begin{flushleft}
+\footnotesize $^\dagger$Legacy trend coverage computed from curve-nonlinearity residuals of the spline point estimate rather than exact joint Fisher/sandwich covariance.
+\end{flushleft}
 \end{table}
 
-Table~\ref{tab:sim} and Figure~\ref{fig:sim} demonstrate sharp calibration across every regime. Under \texttt{autoJSDM}, Louis + site-clustered sandwich CIs achieve 95.3\% empirical coverage in standard JSDMs and 95.6\% for occupancy environmental slopes (93.6\% for detection slopes), with virtually zero bias in mean occupancy ($-0.001$) and annual trends ($-0.004$ logit/yr) even under a 2.5$\times$ survey-effort boom. By contrast, collapsing opportunistic visits into naive site--year presence--absence destroys calibration (68.4\% coverage), doubles slope RMSE ($0.242$ vs.\ $0.113$), underestimates true occupancy by 8 percentage points, and fabricates a $+0.197$ logit/yr upward trend bias across declining species. Automatic Fisher rank selection exhibits 0\% false-factor inflation under the null across all 20 replicates and recovers exact true dimensionality in 19/20 (spatial) and 20/20 (observer) signal replicates, while Universal Inference maintains 0.0\% empirical null FWER alongside 100\% confirmation power for every active model block.
+Table~\ref{tab:sim} and Figure~\ref{fig:sim} confirm robust calibration across every hard regime. Even under simultaneous latent co-occurrence ($k_{\text{sp}}=2$), observer factors ($k_{\text{obs}}=2$), persistent waterbody REs ($\sigma_w=0.7$), strong spatial confounding ($0.6$), and Odonata-level low detection ($-1.8$ logit), empirical 95\% coverage remains tightly calibrated (93.6--96.2\% for environmental slopes, 93.6\% for detection slopes, 95.0\% for exact Fisher/sandwich trends, and 94.2\% for fourth-corner traits $G$), whereas naive presence--absence JSDMs drop to 46.1\% coverage, more than double slope RMSE ($0.353$ vs.\ $0.161$), and fabricate a $+0.101$ logit/yr upward trend bias. Automatic rank selection retains 0.00 false factors under $k=0$ even when persistent waterbody REs ($\sigma_w=0.7$) are present, and recovers the exact spatial rank ($2.00/2$ in 20/20 replicates) under low detection and spatial confounding. In the 100-replicate composite-null site-split test, false-confirmation rates stay strictly below 5\% under both exact \texttt{val\_refit} Universal Inference (0/100) and paired \texttt{train\_refit} predictive validation (1/100). On only 49 held-out validation sites with $\sigma_w=0.7$, \texttt{train\_refit} achieves 100\% power for environment, phenology, and observer factors and 15\% power for spatial LVs (because dropping spatial LVs allows $\sigma_w$ to absorb much of the site-level variance at small $n_{\text{val}}$; on larger regional splits such as Flanders Odonata, spatial LVs are confirmed overwhelmingly).
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_simulation_benchmarks.pdf}
-  \caption{Simulation benchmark across 20 independent replicates (\texttt{benchmarks/01\_coverage\_and\_bias.R}). \textbf{(A)} Empirical 95\% frequentist CI coverage relative to the 95\% nominal target (dashed line). \textbf{(B)} Estimation bias under a 2.5$\times$ increase in volunteer visit effort across years: naive JSDM underestimates mean occupancy and fabricates positive interannual trends, whereas \texttt{autoJSDM} remains unbiased. \textbf{(C)} Automatic Fisher-calibrated latent-rank recovery under null ($k=0$) and signal ($k=2$) regimes (bars: mean $\pm$ SD; red diamonds: true rank). \textbf{(D)} Split-sample Universal Inference ($\text{FWER} \le 0.05$) null error rate and signal confirmation power.}
+  \caption{Adversarial simulation benchmarks (\texttt{benchmarks/01\_coverage\_and\_bias.R}). \textbf{(A)} Empirical 95\% CI coverage across progressively harder regimes (20 replicates; active latent factors, waterbody REs $\sigma_w=0.7$, spatial confounding $0.6$, low detection $-1.8$, exact Fisher trend SEs vs.\ legacy curvature heuristic, and naive JSDM). \textbf{(B)} Imperfect-detection bias removal under a 2.5$\times$ volunteer effort boom. \textbf{(C)} Automatic latent-rank recovery with persistent waterbody REs ($\sigma_w=0.7$). \textbf{(D)} 100-replicate composite-null false-confirmation rates (\texttt{val\_refit} and \texttt{train\_refit}) and 20-replicate site-split signal power ($\text{FWER} \le 0.05$).}
   \label{fig:sim}
 \end{figure}
 
 % =============================================================================
 % 6. Real-World Case Study: Flanders Odonata
 % =============================================================================
-\section{Case Study: Flanders Odonata Citizen-Science Metacommunity}
+\section{Case Study: Converged Flanders Odonata Metacommunity Analysis}
 
-To test scalability and ecological fidelity on real big biodiversity data, we applied \texttt{autoJSDM} to the public Flanders dragonfly and damselfly (Odonata) archive released by \citet{fajgenblat2025opportunistic} (\texttt{benchmarks/02\_flanders\_odonata.R}). Following their exact filtering protocol (observers with $\ge 75$ visits; standing waterbodies with $>2$ visits), the 467,126 raw sightings yield \textbf{112,576 checklists} grouped into \textbf{37,040 site--year units} across \textbf{6,092 visited waterbodies}, \textbf{50 Odonata species}, \textbf{15 years (2009--2023)}, and \textbf{441 observers}. Site covariates comprise rescaled log waterbody area and 11 land-cover proportions within a 200\,m buffer (with agricultural land as reference); detection covariates encode 3-level checklist length (singleton and 2--4 species lists vs.\ $\ge 5$ species reference) plus 53-week cyclic B-spline phenology; species traits comprise suborder-centred body size, migratory behaviour, permanent-pond preference, nutrient level, antipredation index, and Species Thermal Index (STI); and $\bm{C}_{\text{phylo}}$ is constructed from the six-level taxonomic hierarchy.
+To test scalability, full convergence, and ecological fidelity on real citizen-science data, we applied \texttt{autoJSDM} v0.2.0 to the publicly released \textbf{desensitized} Flanders dragonfly and damselfly (Odonata) archive from \citet{fajgenblat2025opportunistic} (\texttt{linked\_sightings\_\allowbreak desensitized.csv}, \texttt{benchmarks/\allowbreak 02\_flanders\_\allowbreak odonata.R}). We note explicitly that this public archive is desensitized relative to the raw Waarnemingen.be records analysed in \citet{fajgenblat2025opportunistic}: sightings are aggregated to weekly rather than daily dates with scrambled observer identifiers and span 2009--2023. Applying the identical filtering protocol (observers $\ge 75$ visits; waterbodies $>2$ visits) to the 467,126 raw records yields \textbf{112,576 checklists}, \textbf{37,040 site--year units}, \textbf{6,092 visited waterbodies}, \textbf{50 Odonata species}, \textbf{15 years}, and \textbf{441 observers}, with rescaled log waterbody area and 11 land-cover covariates (agricultural land as reference), 3-level list-length detection covariates, 53-week cyclic phenology splines, 6~standardised species traits, and the six-level taxonomic correlation matrix $\bm{C}_{\text{phylo}}$.
 
-\subsection{Computational Speedup and Automatic Structure Discovery}
+\subsection{Full Convergence, Uncapped Rank Selection, and Computational Scaling}
 
-Table~\ref{tab:flanders} compares computational cost and model outputs directly against the Stan HMC analysis of \citet{fajgenblat2025opportunistic}. On 4~laptop CPU threads, \texttt{occ\_jsdm()} fitted the entire spatiotemporal site-occupancy JSDM in \textbf{292.0\,s (4.9\,min; 0.32~CPU-hours)}---a \textbf{$\sim$2,070$\times$ wall-clock speedup} and \textbf{$\sim$18,600$\times$ reduction in CPU compute} relative to 7~days across 36~HPC cores (6,048~CPU-hours). Automatic Fisher rank selection retained \textbf{10 spatial GP latent factors} (mean spatial signal $= 93.5\%$) and \textbf{5 observer detection factors}, while rejecting additional spatiotemporal factors beyond the species-specific interannual trends ($k_{\text{st}} = 0$). Extrapolating yearly occupancy probabilities across all \textbf{93,135 standing waterbodies} in Flanders over 15~years (69.85~million site--year--species predictions) required only \textbf{11.5\,s}.
+To match and exceed the structural richness of the full hierarchical model without artificial truncation, we fitted \texttt{occ\_jsdm()} with exact 9-point GH persistent waterbody random effects (\texttt{site\_re = TRUE}), a finer $14 \times 14$ ($\sim$20\,km knot spacing) 2-D spatial B-spline grid with REML per-factor smoothness estimation, uncapped rank ceilings (\texttt{max\_rank = 25}, \texttt{max\_obs\_rank = 35}, \texttt{max\_st\_rank = 6}), and 3~outer REML rounds of compiled C++17 OpenMP L-BFGS to tight convergence (\texttt{tol = 1e-6}, \texttt{max\_lbfgs = 250}).
+
+Table~\ref{tab:flanders} summarises computational cost and model outputs. On 8~laptop CPU threads (Intel i9-11950H), \texttt{occ\_jsdm()} reached \textbf{full L-BFGS convergence} (\texttt{converged = TRUE}, 342 L-BFGS iterations, final step $\Delta\ell = 0.12$ out of $-588{,}147.2$, outer round 2 to 3 change $= 4.6$ LL $= 0.0008\%$) in \textbf{490.1\,s (8.2\,min; 1.09~CPU-hours)}---a \textbf{$\sim$1,230$\times$ wall-clock speedup} and \textbf{$\sim$5,550$\times$ reduction in CPU compute} relative to the 7-day, 36-core HPC Stan fit (6,048~CPU-hours) reported by \citet{fajgenblat2025opportunistic}, and roughly 530$\times$ faster wall-clock than multi-day warm-started laptop HMC runs. Including exact GH persistent waterbody random effects and converging jointly via L-BFGS improved the exact marginalized log-likelihood by $+27{,}045$ points relative to an un-marginalized, unconverged EM fit without waterbody REs. Both uncapped rank criteria stopped naturally below their ceilings: \textbf{14 spatial GP axes} (rank~15 gain $155.9 < 159.0$, REML $\hat{\lambda}_{\text{sp}} \in [0.038, 0.302]$, $\mathrm{edf} \in [20.6, 52.3]$) and \textbf{17 observer detection axes} (rank~18 gain $1{,}030.6 < 1{,}076.5$), while additional 3-D spatiotemporal tensor-product factors were rejected ($k_{\text{st}} = 0$, rank~1 gain $13.7 < 144.0$). Extrapolating GH-marginalized occupancy probabilities across all \textbf{93,135 standing waterbodies} in Flanders over 15~years (69.85~million predictions) took \textbf{43.4\,s}.
 
 \begin{table}[t]
 \centering
-\caption{Computational and inferential comparison on the Flanders Odonata archive (112,576 checklists $\times$ 50 species $\times$ 15 years $\times$ 441 observers; regional prediction across all 93,135 standing waterbodies).}
+\caption{Computational and inferential comparison on the Flanders Odonata archive (112,576 checklists $\times$ 50 species $\times$ 15 years $\times$ 441 observers; regional extrapolation across all 93,135 standing waterbodies). Note that \texttt{autoJSDM} was fitted to the publicly released desensitized (week-aggregated) dataset.}
 \label{tab:flanders}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcc@{}}
 \toprule
-\textbf{Metric} & \textbf{Stan HMC \citep{fajgenblat2025opportunistic}} & \textbf{\texttt{autoJSDM} (this study)} \\
+\textbf{Metric} & \textbf{Stan HMC \citep{fajgenblat2025opportunistic}} & \textbf{\texttt{autoJSDM} v0.2.0 (this study)} \\
 \midrule
-Hardware \& threads & 36 HPC cores (VSC cluster) & 4 laptop threads \\
-Wall-clock runtime & 7 days ($\approx 604{,}800$\,s) & \textbf{292.0\,s (4.9\,min)} \\
-Total CPU compute & 6,048 CPU-hours & \textbf{0.32 CPU-hours ($\sim$18,600$\times$ less)} \\
-93,135-waterbody prediction & Post-hoc MCMC draws & \textbf{11.5\,s} \\
-Latent dimension selection & Fixed \textit{a priori} ($10, 5, 5$) & \textbf{Automatic} ($k_{\text{sp}}=10, k_{\text{obs}}=5, k_{\text{st}}=0$) \\
-Frequentist CI calibration & Prior-dependent posterior & \textbf{Exact Louis + site-clustered sandwich} \\
-Split-sample Universal Inference & Not available & \textbf{18 / 18 blocks confirmed ($\text{FWER} \le 0.05$)} \\
+Hardware \& threads & 36 HPC cores (VSC cluster) & 8 laptop threads (Intel i9-11950H) \\
+Wall-clock runtime (full convergence) & 7 days ($\approx 604{,}800$\,s) & \textbf{490.1\,s (8.2\,min; 342 L-BFGS iters)} \\
+Total CPU compute & 6,048 CPU-hours & \textbf{1.09 CPU-hours ($\sim$5,550$\times$ less)} \\
+93,135-waterbody prediction & Post-hoc MCMC draws & \textbf{43.4\,s} (GH-marginalized) \\
+Waterbody random effects & Sampled in HMC & \textbf{Exact 9-pt GH} (median $\hat{\sigma}_w = 2.24$) \\
+Spatial GP smoothness / length-scales & Estimated in HMC & \textbf{REML Fellner--Schall} ($\lambda \in [0.038, 0.302]$) \\
+Latent dimension selection & Fixed \textit{a priori} ($10, 5, 5$) & \textbf{Automatic uncapped} ($k_{\text{sp}}=14, k_{\text{obs}}=17, k_{\text{st}}=0$) \\
+Phylogenetic signal (occupancy) & 11.3\% median (95\% CrI $[2.8, 34.2]$) & \textbf{10.8\%} (PQL de-shrunk REML) \\
+Site-split validation (1,219 held-out sites) & Not available & \textbf{5/5 blocks confirmed} (\texttt{train\_refit}, FWER $\le 0.05$) \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\subsection{Ecological Findings and Exact Universal Inference Confirmation}
-
-Despite the four-order-of-magnitude reduction in CPU compute, \texttt{autoJSDM} reproduces every major biological pattern reported by \citet{fajgenblat2025opportunistic} while providing rigorous frequentist significance testing:
+\subsection{Ecological Findings, Honest Comparison, and Site-Split Validation}
 
 \begin{itemize}
-  \item \textbf{Phenology and observer behaviour (Figure~\ref{fig:flan_det}):} Cyclic phenology splines cleanly resolve the winter-active overwintering damselfly \textit{Sympecma fusca}, early-spring emergers (\textit{Pyrrhosoma nymphula}, \textit{Coenagrion lunulatum}, \textit{Leucorrhinia rubicunda}, \textit{Brachytron pratense}), midsummer hawkers, and late-autumn darters (\textit{Sympetrum striolatum}). The 5~observer detection factors reveal a striking specialist--generalist reporting gradient across the 441~citizen scientists, separating casual observers recording ubiquitous species (\textit{Ischnura elegans}, \textit{Coenagrion puella}, \textit{Sympetrum sanguineum}) from expert odonatologists targeting rare or cryptic taxa (\textit{Coenagrion hastulatum}, \textit{Somatochlora flavomaculata}, \textit{Somatochlora arctica}, \textit{Leucorrhinia caudalis}).
-  \item \textbf{Environmental niches, fourth-corner traits, and co-occurrence (Figure~\ref{fig:flan_comm}):} Calibrated 95\% Louis + sandwich CIs identify 213/600 significant environmental associations, with heathland and pine forest strongly supporting acidophilic specialists (\textit{Aeshna juncea}, \textit{Sympetrum danae}, \textit{Leucorrhinia rubicunda}, \textit{L.~dubia}, \textit{Coenagrion hastulatum}) and brownfields/coastal habitats supporting warm-adapted pioneers. Finite-species Student-$t$ fourth-corner inference identifies 19 significant trait--environment interactions: high-STI thermophilic species associate strongly with coastal habitats ($\hat{G}=+1.025, p=8.1\times 10^{-6}$) and brownfields ($+0.660, p=0.011$); nutrient-demanding species prefer alluvial forests ($+0.698, p=1.8\times 10^{-4}$) and wetlands ($+0.536$) while avoiding oligotrophic coastal sites ($-0.772, p=1.2\times 10^{-4}$); and permanent-pond species favour larger waterbodies ($+0.367, p=3.6\times 10^{-5}$) over temporary deciduous-forest pools ($-0.372, p=0.0048$). Consistent with the weak phylogenetic signal (11.3\% posterior median, 95\% CrI $[2.8, 34.2]$) found by \citet{fajgenblat2025opportunistic}, REML estimates near-zero phylogenetic signal for occupancy slopes ($\hat{\rho}_{\text{occ}} = 0.0\%$) alongside strong taxonomic signal in baseline detectability ($\hat{\rho}_{\text{det}} = 98\%$). Residual co-occurrence across the 10~spatial GP axes separates crisp bog/heathland, early-successional pioneer (\textit{Lestes barbarus}, \textit{Sympetrum fonscolombii}, \textit{Ischnura pumilio}, \textit{Aeshna affinis}, \textit{Coenagrion scitulum}), and large-pond ecological guilds.
-  \item \textbf{15-year trajectories and 93,135-waterbody richness maps (Figure~\ref{fig:flan_maps}):} Linearised 15-year trends identify 21~significantly increasing species---led by warm-adapted expanders \textit{Leucorrhinia caudalis} ($+0.246$/yr), \textit{Sympetrum meridionale} ($+0.229$/yr), \textit{Aeshna affinis} ($+0.199$/yr), \textit{Anax parthenope} ($+0.190$/yr), \textit{Lestes virens} ($+0.169$/yr), \textit{Aeshna isoceles} ($+0.168$/yr), and \textit{Coenagrion scitulum} ($+0.166$/yr)---and 22~significantly declining species, led by cold-adapted oligotrophic specialists \textit{Sympetrum danae} ($-0.175$/yr), \textit{Pyrrhosoma nymphula} ($-0.163$/yr), \textit{Leucorrhinia rubicunda} ($-0.157$/yr), \textit{Sympetrum depressiusculum} ($-0.123$/yr), and \textit{Aeshna juncea} ($-0.087$/yr). Extrapolation across all 93,135 waterbodies recovers a mean richness of 16.5~species (IQR 15.1--17.7), peaking sharply ($>22$~species) in the northeastern Campine region while showing net richness gains across western and central Flanders (mean $+0.92$~species) driven by thermophilic range expansion.
-  \item \textbf{Exact Universal Inference validation (Table~\ref{tab:ui}):} On an 80/20 split-visit check (22,516 held-out visits), \texttt{validate\_jsdm()} confirms all \textbf{18/18} fitted blocks and latent axes simultaneously at exact finite-sample $\text{FWER} \le 0.05$ (weighted Bonferroni threshold $\log e = 5.89$), with massive out-of-sample evidence for phenology ($\log e = 235{,}497$), observer factors 1--5 ($\log e = 536$ to $1{,}752$), spatial GP factors 1--10 ($\log e = 87$ to $1{,}696$), temporal trends ($\log e = 1{,}188$), and environmental covariates ($\log e = 709$).
+  \item \textbf{Persistent waterbody heterogeneity, phenology, and observer ordination (Figure~\ref{fig:flan_det}):} Exact 9-point GH integration reveals substantial persistent waterbody-level heterogeneity across all 50~species (median $\hat{\sigma}_w = 2.24$, IQR $1.96$--$2.59$, range $1.43$--$3.33$), partitioning site-level residual occupancy variance into 39.7\% smooth regional spatial GP structure and 60.3\% persistent local pond microhabitat heterogeneity. Cyclic phenology splines sharply resolve the seasonal progression from overwintering \textit{Sympecma fusca} and early-spring emergers (\textit{Pyrrhosoma nymphula}, \textit{Coenagrion lunulatum}, \textit{Leucorrhinia rubicunda}) to late-autumn \textit{Sympetrum striolatum}, while the 17~observer detection axes separate ubiquitous-species recorders from specialist odonatologists targeting rare taxa.
+  \item \textbf{Environmental niches, unbiased REML traits, and spatial confounding (Figure~\ref{fig:flan_comm}):} Under exact GH + Louis + spatial-Schur + Kass--Steffey 95\% CIs, \textbf{179/600} species--environment associations are statistically significant. Crucially, PQL de-shrunk REML phylogenetic meta-regression eliminates over-shrinkage of rare taxa---for instance, \textit{Leucorrhinia rubicunda} shows no spurious coastal association ($+0.49 \pm 0.80, p = 0.54$)---and recovers an occupancy phylogenetic signal of \textbf{10.8\%}, virtually identical to the 11.3\% posterior median in \citet{fajgenblat2025opportunistic} (with 67\% taxonomic signal in detectability). Finite-species Student-$t$ fourth-corner inference identifies \textbf{11 robust trait--environment interactions}, including permanent-pond species favouring larger waterbodies ($\hat{G}=+0.644, p=4.6\times 10^{-4}$), wetlands ($+0.567, p=0.043$), and plantation forests ($+0.341$) over temporary deciduous-forest ($-0.475$) and heathland ($-0.486$) pools; nutrient-demanding species associating with wetlands ($+1.171, p=0.0019$), alluvial forests ($+1.004, p=0.0081$), semi-natural grasslands ($+0.587$), and plantation forests ($+0.560$); and thermophilic species (high STI) associating with warm brownfields ($+0.827, p=0.050$). Across the 14~spatial GP axes, residual co-occurrence sharply isolates the acidophilic bog/heathland guild (\textit{Coenagrion hastulatum}, \textit{Somatochlora arctica}, \textit{Leucorrhinia dubia}, \textit{L.~rubicunda}, \textit{Aeshna juncea}, \textit{Sympetrum danae}; pairwise $r > 0.7$). Because heathland and pine forest are concentrated heavily in the northeastern Campine, spatial confounding with the 14 flexible spatial GP axes widens individual fixed-effect SEs for these two land covers ($0.61$--$1.07$), yielding 5~positive and 4~negative individually significant Heathland slopes (including \textit{S.~danae} $+1.43 \pm 0.67, p=0.034$) and 0~positive / 1~negative Pine-forest slopes---more conservative than the 22~positive Heathland posterior intervals on the non-desensitized dataset in \citet{fajgenblat2025opportunistic}, reflecting both week-level data desensitization and explicit Schur-complement spatial-confounding propagation.
+  \item \textbf{Calibrated 15-year trends and 93,135-waterbody richness extrapolation (Figure~\ref{fig:flan_maps}):} Exact Fisher/sandwich trend inference identifies \textbf{18~significantly increasing} species---led by warm-adapted expanders \textit{Aeshna isoceles} ($+0.365 \pm 0.020$/yr), \textit{Coenagrion scitulum} ($+0.363 \pm 0.021$), \textit{Sympetrum meridionale} ($+0.315 \pm 0.027$), \textit{Lestes virens} ($+0.304 \pm 0.019$), \textit{Anax parthenope} ($+0.301 \pm 0.019$), and \textit{Leucorrhinia caudalis} ($+0.287 \pm 0.143$)---and \textbf{23~significantly declining} species, led by cold-adapted oligotrophic specialists \textit{Sympetrum danae} ($-0.372 \pm 0.023$), \textit{Leucorrhinia rubicunda} ($-0.332 \pm 0.032$), \textit{Sympetrum depressiusculum} ($-0.294 \pm 0.049$), \textit{Aeshna juncea} ($-0.246 \pm 0.035$), and \textit{Pyrrhosoma nymphula} ($-0.219 \pm 0.036$). Trend SEs scale properly with sample size ($r(\text{SE}, 1/\sqrt{\text{detections}}) = 0.721$; rare \textit{Somatochlora arctica} [104 detections] has $\text{SE}=0.049$ and non-significant slope $-0.012, p=0.81$, whereas abundant \textit{Orthetrum cancellatum} [18,483 detections] has $\text{SE}=0.015$). GH-marginalized extrapolation across all 93,135 waterbodies yields a mean richness of \textbf{15.0~species} (IQR $13.0$--$16.7$), peaking in the northeastern Campine (mean $18.6$~species), and a mean 15-year change of $+0.74$~species across Flanders (range $-1.42$ to $+2.53$; Campine minimum $-0.82$, milder than the $>3$-species localised Campine losses found with 5~spatiotemporal factors on the full raw dataset in \citealt{fajgenblat2025opportunistic}, because $k_{\text{st}}=0$ on the week-aggregated desensitized archive).
+  \item \textbf{Disjoint 80/20 site-level split validation (Table~\ref{tab:ui}):} Holding out 1,219 completely disjoint validation waterbodies (23,232 checklists; 0 overlapping sites), paired site-clustered predictive validation (\texttt{train\_refit}, $\text{FWER} \le 0.05$) confirms \textbf{all 5/5 model blocks} with overwhelming out-of-sample evidence ($t = 5.45$ to $18.73$, Bonferroni-adjusted $p = 1.5\times 10^{-7}$ to $1.3\times 10^{-68}$). Exact composite-null Universal Inference (\texttt{val\_refit}) confirms the high-information detection blocks (\texttt{phenology} $\log e = +17{,}598.4$, \texttt{observer\_factors} $\log e = +1{,}059.1$) while illustrating the expected \citet{tse2022universal} finite-sample nuisance-df penalty on occupancy blocks when $\sim$9,000+ nuisance parameters are freely refitted on 1,219 held-out sites.
 \end{itemize}
 
 \begin{table}[t]
 \centering
-\caption{Exact finite-sample split-sample Universal Inference on 22,516 held-out Flanders Odonata validation visits (\texttt{validate\_jsdm()}, weighted Bonferroni $\text{FWER} \le 0.05$, threshold $\log e = 5.89$).}
+\caption{Disjoint 80/20 site-level split validation on 1,219 held-out Flanders Odonata waterbodies (23,232 checklists; 0 overlapping waterbodies with training; $\text{FWER} \le 0.05$).}
 \label{tab:ui}
 \footnotesize
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{4.5pt}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-\textbf{Model Block / Latent Component} & \textbf{Held-out $\log e$-value} & \textbf{FWER Threshold} & \textbf{Confirmed} \\
+\textbf{Model Block} & \textbf{\texttt{train\_refit} $\Delta\ell$} & \textbf{Paired Site $t$} & \textbf{Bonf.\ $p_{\text{adj}}$} & \textbf{\texttt{train\_refit}} & \textbf{Exact UI \texttt{val\_refit} $\log e$} \\
 \midrule
-Seasonal phenology splines (53 weeks) & $235{,}497.2$ & $5.89$ & \textbf{TRUE} \\
-Observer detection factors 1--5 & $1{,}751.6,\; 952.5,\; 963.5,\; 760.0,\; 536.0$ & $5.89$ & \textbf{TRUE (5/5)} \\
-Spatial GP factors 1--5 & $1{,}696.1,\; 745.6,\; 423.8,\; 362.5,\; 314.3$ & $5.89$ & \textbf{TRUE (5/5)} \\
-Spatial GP factors 6--10 & $232.3,\; 179.5,\; 86.7,\; 119.8,\; 95.9$ & $5.89$ & \textbf{TRUE (5/5)} \\
-Interannual temporal trends (15 years) & $1{,}188.3$ & $5.89$ & \textbf{TRUE} \\
-Environmental covariates (Area + 11 land covers) & $709.1$ & $5.89$ & \textbf{TRUE} \\
+Seasonal phenology splines & $+24{,}255.5$ & $18.73$ & $1.3\times 10^{-68}$ & \textbf{TRUE} & $+17{,}598.4$ (\textbf{TRUE}) \\
+Observer detection factors (17 axes) & $+2{,}554.3$ & $10.43$ & $4.5\times 10^{-24}$ & \textbf{TRUE} & $+1{,}059.1$ (\textbf{TRUE}) \\
+Spatial GP factors (14 axes) & $+1{,}868.3$ & $17.70$ & $3.4\times 10^{-62}$ & \textbf{TRUE} & $-4{,}652.4$ (conservative) \\
+Interannual temporal trends & $+1{,}040.6$ & $14.87$ & $1.1\times 10^{-45}$ & \textbf{TRUE} & $-5{,}741.1$ (conservative) \\
+Environmental covariates & $+188.9$ & $5.45$ & $1.5\times 10^{-7}$ & \textbf{TRUE} & $-6{,}687.8$ (conservative) \\
 \bottomrule
 \end{tabular}%
 }
@@ -460,21 +473,21 @@ Environmental covariates (Area + 11 land covers) & $709.1$ & $5.89$ & \textbf{TR
 \begin{figure}[p]
   \centering
   \includegraphics[width=\textwidth]{figures/fig2_flanders_detection.pdf}
-  \caption{Detection process estimated by \texttt{autoJSDM::occ\_jsdm()} on the Flanders Odonata archive (112,576 checklists, 50 species, 441 observers, 292.0\,s on 4 threads). \textbf{(A)} Relative seasonal activity across 53~weeks ordered by peak flight week (highlighting overwintering \textit{Sympecma fusca} at top through late-autumn \textit{Sympetrum striolatum} at bottom). \textbf{(B)} Observer--species detection ordination across all 441~citizen scientists ordered by the primary observer skill/preference latent axis ($k_{\text{obs}}=5$).}
+  \caption{Detection process estimated by converged \texttt{autoJSDM::occ\_jsdm()} v0.2.0 on the public desensitized Flanders Odonata archive (112,576 checklists, 50 species, 441 observers, 490.1\,s on 8 threads). \textbf{(A)} Relative seasonal activity across 53~weeks ordered by peak flight week. \textbf{(B)} Observer--species detection ordination across all 441~citizen scientists ordered by the primary observer skill/preference latent axis ($k_{\text{obs}}=17$, naturally stopped below ceiling).}
   \label{fig:flan_det}
 \end{figure}
 
 \begin{figure}[p]
   \centering
   \includegraphics[width=\textwidth]{figures/fig3_flanders_community.pdf}
-  \caption{Ecological niches and residual co-occurrence of 50~Flemish Odonata species. \textbf{(A)} Site-level environmental associations relative to agricultural land; asterisks (\texttt{*}) indicate calibrated 95\% Louis + site-clustered sandwich CIs excluding zero (213/600 significant). \textbf{(B)} Residual interspecific co-occurrence correlation matrix across the 10~automatically selected spatial GP latent factors (mean spatial signal $= 93.5\%$), hierarchically clustered to reveal acidophilic bog/heathland, warm early-successional pioneer, and large eutrophic waterbody guilds.}
+  \caption{Ecological niches and residual co-occurrence of 50~Flemish Odonata species (v0.2.0 converged fit). \textbf{(A)} Site-level environmental associations relative to agricultural land; asterisks (\texttt{*}) indicate calibrated 95\% GH + Louis + spatial-Schur sandwich CIs excluding zero (179/600). \textbf{(B)} Residual interspecific co-occurrence correlation matrix across the 14~REML spatial GP latent factors (mean spatial signal $= 39.7\%$, median waterbody RE $\hat{\sigma}_w = 2.24$, REML phylogenetic signal $\hat{\rho}_{\text{occ}} = 10.8\%$).}
   \label{fig:flan_comm}
 \end{figure}
 
 \begin{figure}[p]
   \centering
   \includegraphics[width=\textwidth]{figures/fig4_flanders_trends_maps.pdf}
-  \caption{Interannual occupancy trends and regional biodiversity extrapolation across Flanders (2009--2023). \textbf{(A)} Top 6~increasing (teal) and top 6~declining (coral) Odonata trajectories with 95\% frequentist confidence bands. \textbf{(B)} Predicted mean Odonata richness across all 93,135 standing waterbodies in Flanders (computed in 11.5\,s; Campine hotspot visible in northeastern Flanders). \textbf{(C)} Predicted 15-year richness change ($\Delta S$) across all 93,135 waterbodies.}
+  \caption{Interannual occupancy trends and regional biodiversity extrapolation across Flanders (2009--2023, public desensitized archive). \textbf{(A)} Top 6~increasing (teal) and top 6~declining (coral) Odonata trajectories with exact joint-Fisher 95\% confidence bands. \textbf{(B)} GH-marginalized predicted mean Odonata richness across all 93,135 standing waterbodies in Flanders (computed in 43.4\,s; Campine hotspot visible in northeastern Flanders). \textbf{(C)} Predicted 15-year richness change ($\Delta S$) across all 93,135 waterbodies.}
   \label{fig:flan_maps}
 \end{figure}
 
@@ -483,32 +496,31 @@ Environmental covariates (Area + 11 land covers) & $709.1$ & $5.89$ & \textbf{TR
 % =============================================================================
 \section{Discussion}
 
-\texttt{autoJSDM} demonstrates that rigorous, spatially explicit, trait- and phylogeny-informed Joint Species Distribution Modelling---including massive opportunistic citizen-science archives---does not require days of high-performance Markov Chain Monte Carlo sampling or manual tuning of latent factor dimensions. By pairing exact occupancy--detection EM with marginalized $2\times 2$ intercept Newton acceleration, cache-aligned C++17 OpenMP linear algebra, B-spline projected spatial GP factor selection, REML empirical-Bayes partial pooling, and Louis + Huber--White sandwich covariance, \texttt{autoJSDM} delivers both a $>18{,}000\times$ reduction in CPU compute relative to Stan HMC and rigorously calibrated frequentist uncertainty intervals.
+\texttt{autoJSDM} v0.2.0 demonstrates that fully converged, spatially explicit, waterbody-marginalized, trait- and phylogeny-informed Joint Species Distribution Modelling---even at the scale of $>100{,}000$ citizen-science checklists---can run in under 10~minutes on a standard 8-core laptop while delivering verified frequentist calibration under active latent factors, spatial confounding, persistent waterbody random effects, and low detection probabilities.
 
-\subsection{Practical Guidance for Ecologists}
+\subsection{Complementarity with Exact HMC and Amortized Neural Inference}
+
+Frequentist penalized-likelihood estimation with exact GH waterbody marginalization is not merely a replacement for exact Bayesian HMC; the two paradigms are strongly complementary. First, \texttt{autoJSDM} enables rapid iterative model exploration, automatic latent-dimension discovery, sensitivity analyses, and out-of-sample site-split validation across scales (hundreds of species or millions of visits) where HMC remains prohibitive. Second, a converged 8-minute \texttt{autoJSDM} solution can directly warm-start HMC chains inside the typical set (saving hours of Stan warm-up) or provide fast, calibrated frequentist baselines alongside emerging amortized Bayesian methods such as neural posterior estimation (NPE).
+
+\subsection{Practical Guidance and Limitations}
 
 \begin{itemize}
-  \item \textbf{Choosing the rank-selection criterion:} Use \texttt{ic = "prediction"} (default) when the objective is regional occupancy mapping, species richness prediction, or ecological ordination capturing all signal that improves out-of-sample predictive risk. Use \texttt{ic = "support"} when testing conservatively whether any genuine residual co-occurrence or observer axes exist beyond covariates.
-  \item \textbf{Choosing variance estimators:} \texttt{type = "sandwich"} (default) guards against residual within-site correlation across repeated visits and mild overdispersion while enforcing the exact Louis observed-information matrix as a lower bound. For fourth-corner trait inference across modest species counts ($S \le 50$), finite-species Student-$t$ intervals (\texttt{parm = "traits"}) guard against normal-approximation under-coverage.
-  \item \textbf{Validating complex latent structures:} Whenever dataset size permits (as in citizen-science archives), holding out 15--25\% of visits or sites and calling \texttt{validate\_jsdm()} provides an assumption-free, finite-sample certificate confirming which environmental, phenological, temporal, and latent blocks truly generalise out of sample.
-  \item \textbf{Applications beyond citizen science:} Because imperfect and temporally varying detection is pervasive across modern biology, the same occupancy--detection engine applies directly to camera-trap networks (replacing weekly phenology with diel activity splines), environmental DNA (eDNA) PCR-replicate surveys, and wild microbiome studies where sampling time-of-day strongly confounds community composition \citep{allaband2024time,fountain2024molecular}.
+  \item \textbf{Always check convergence and rank caps:} \texttt{print.autoJSDM()} explicitly displays L-BFGS convergence status, $|\bm{g}|_\infty$, and \texttt{[hit cap]} flags; raise \texttt{max\_rank} or \texttt{max\_obs\_rank} whenever a cap is reached so the REML-edf criterion stops naturally.
+  \item \textbf{Use site-level splitting for occupancy validation:} Always call \texttt{split\_opportunistic\_\allowbreak data(..., by = "site")} before \texttt{validate\_jsdm()} when testing occupancy covariates, trends, or spatial factors. Use \texttt{null\_mode = "refit"} for strict finite-sample Universal Inference on high-information blocks or modest nuisance dimensionality, and \texttt{null\_mode = "train\_refit"} for high-power paired predictive validation across all blocks on disjoint held-out sites.
+  \item \textbf{Scope and future extensions:} Like static-closure occupancy JSDMs, \texttt{autoJSDM} assumes within-season closure and negligible false-positive misidentifications, and treats residual correlations as proxies for unmeasured abiotic gradients as well as biotic interactions \citep{ovaskainen2020jsdm,fajgenblat2025opportunistic}. While the spatial-Schur + Kass--Steffey covariance accounts for spatial field uncertainty and trait-hyperparameter uncertainty (achieving 93.6--96.2\% empirical coverage in our hardest stress tests), full joint Laplace marginalization over spatial factor loadings $\bm{V}_{\text{sp}}$ and extensions to dynamic colonisation--extinction hidden Markov models and abundance N-mixture JSDMs remain attractive directions for future releases.
 \end{itemize}
-
-\subsection{Limitations and Future Directions}
-
-Like all static-closure site-occupancy JSDMs, \texttt{autoJSDM} relies on within-season closure across repeated visits, assumes negligible false-positive misidentifications, and treats residual interspecific correlations as correlative proxies that may reflect unmeasured abiotic variables (such as local water chemistry) as well as biotic interactions \citep{ovaskainen2020jsdm,fajgenblat2025opportunistic}. Furthermore, while \texttt{autoJSDM} uses empirical-Bayes point estimates of latent scores $\bm{U}$ inside the Louis/sandwich covariance for fixed effects $\bm{\beta}$ and $\bm{\alpha}$ (a standard Laplace/empirical-Bayes approximation that achieves 95.3--95.6\% empirical coverage in our benchmarks), integrating out latent-factor variance directly via Laplace marginal likelihood and extending occupancy mode to dynamic colonisation--extinction hidden Markov models and abundance-occupancy N-mixture JSDMs represent exciting avenues for future releases.
 
 % =============================================================================
 % MEE Mandatory End Matter
 % =============================================================================
 \section*{Acknowledgements}
-Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here. We thank M.~Fajgenblat, R.~Wouters, T.~Neyens, L.~De Meester, and the citizen scientists contributing to Waarnemingen.be for making the Flanders Odonata dataset openly available.
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here. We thank M.~Fajgenblat, R.~Wouters, T.~Neyens, L.~De Meester, and the citizen scientists contributing to Waarnemingen.be for making the Flanders Odonata dataset openly available, and M.~Fajgenblat for constructive methodological feedback that substantially strengthened v0.2.0.
 
 \section*{Conflict of Interest}
 The author declares no conflict of interest.
 
 \section*{Data and Code Availability Statement}
-The \texttt{autoJSDM} R/C++17 package, documentation website, and full reproducibility scripts (\texttt{benchmarks/\allowbreak 01\_coverage\_and\_bias.R} and \texttt{benchmarks/\allowbreak 02\_flanders\_odonata.R}) are openly available at \url{https://github.com/tomwenseleers/autoJSDM} and \url{https://tomwenseleers.github.io/autoJSDM/}. The public Flanders Odonata archive is available from \citet{fajgenblat2025opportunistic} at \url{https://github.com/MFajgenblat/opportunisticJSDM}.
+The \texttt{autoJSDM} R/C++17 package, documentation website, and full reproducibility scripts (\texttt{benchmarks/\allowbreak 01\_coverage\_and\_bias.R} and \texttt{benchmarks/\allowbreak 02\_flanders\_odonata.R}) are openly available at \url{https://github.com/tomwenseleers/autoJSDM} and \url{https://tomwenseleers.github.io/autoJSDM/}. The public desensitized Flanders Odonata archive is available from \citet{fajgenblat2025opportunistic} at \url{https://github.com/MFajgenblat/opportunisticJSDM}.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
@@ -525,80 +537,75 @@ The \texttt{autoJSDM} R/C++17 package, documentation website, and full reproduci
 
 \begin{center}
   {\Large\bfseries\color{meeNavy} Supporting Information}\\[0.3em]
-  {\normalsize\color{meeGray} Technical Derivations for \texttt{autoJSDM}}
+  {\normalsize\color{meeGray} Technical Derivations for \texttt{autoJSDM} v0.2.0}
 \end{center}
 \vspace{0.5em}
 
-\section{Exact Occupancy--Detection E-Step and Marginalized Log-Likelihood}
+\section{Exact 9-Point Gauss--Hermite Waterbody Marginalization and Fused Gradients}
 
-For a single site--year unit $u$ and species $j$ with visits $\mathcal{V}_u$, let $a_{u,j} = \eta^{\text{occ}}_{u,j}$, $\psi_{u,j} = \sigma(a_{u,j})$, and $d_{v,j} = \eta^{\text{det}}_{v,j}$, $p_{v,j} = \sigma(d_{v,j})$. Define the log non-detection probability conditional on presence:
+For waterbody $s$, species $j$, and surveyed site--year units $u \in \mathcal{U}_s$, let $a_{u,j} = \eta^{\text{occ}}_{u,j}$, $d_{v,j} = \eta^{\text{det}}_{v,j}$, and $L_{u,j} = \sum_{v\in\mathcal{V}_u}[Y_{v,j}d_{v,j} - \log(1+e^{d_{v,j}})]$. Conditional on the persistent waterbody random effect $r_{s,j} = \sigma_{w,j} x$, the exact site--year log-likelihood integrating out binary $z_{u,j}$ is
 \begin{equation}
-  L_{0,u,j} = \sum_{v \in \mathcal{V}_u} \log(1 - p_{v,j}) = -\sum_{v \in \mathcal{V}_u} \log(1 + e^{d_{v,j}}).
+  \ell^{\text{cond}}_{u,j}(a_{u,j}+r,\; L_{u,j}) =
+  \begin{cases}
+    -\log(1+e^{-(a_{u,j}+r)}) + L_{u,j}, & A_{u,j} = 1, \\[3pt]
+    \log\!\big((1+e^{a_{u,j}+r} P_{0,u,j})/(1+e^{a_{u,j}+r})\big), & A_{u,j} = 0,
+  \end{cases}
 \end{equation}
-When $A_{u,j} = 1$, $z_{u,j}=1$ with probability~1, so $\tau_{u,j}=1$ and $\ell_{u,j} = -\log(1+e^{-a_{u,j}}) + \sum_{v\in\mathcal{V}_u}[Y_{v,j}d_{v,j} - \log(1+e^{d_{v,j}})]$. When $A_{u,j} = 0$, Bayes' rule gives
+where $P_{0,u,j} = e^{L_{u,j}}$ is precomputed once per unit outside the quadrature loop. Approximating the Gaussian integral over $r_{s,j} \sim \mathcal{N}(0,\sigma_{w,j}^2)$ with $Q=9$ standard-normal Gauss--Hermite nodes and weights $\{(x_q, w_q)\}_{q=1}^9$ (exact for polynomials up to degree 17) gives
 \begin{equation}
-  \tau_{u,j} = \frac{\psi_{u,j} e^{L_{0,u,j}}}{(1 - \psi_{u,j}) + \psi_{u,j} e^{L_{0,u,j}}}
-  = \frac{1}{1 + e^{-(a_{u,j} + L_{0,u,j})}}
-  = \sigma\!\big(a_{u,j} + L_{0,u,j}\big),
+  \ell_{s,j} = \log \sum_{q=1}^9 w_q \exp(\ell_{s,j,q}), \qquad
+  \ell_{s,j,q} = \sum_{u\in\mathcal{U}_s} \ell^{\text{cond}}_{u,j}(a_{u,j} + \sigma_{w,j} x_q,\; L_{u,j}),
 \end{equation}
-and the exact marginalized log-likelihood evaluates stably via log-sum-exp:
-\begin{equation}
-  \ell_{u,j} = \mathrm{logsumexp}\big(-\log(1+e^{a_{u,j}}),\; -\log(1+e^{-a_{u,j}}) + L_{0,u,j}\big).
-\end{equation}
-Substituting $\mathbb{E}[z_{u,j}\mid Y_u] = \tau_{u,j}$ into the complete-data log-likelihood
-\begin{equation}
-  \mathcal{Q} = \sum_{u,j}\big[\tau_{u,j} a_{u,j} - \log(1+e^{a_{u,j}})\big]
-              + \sum_{u,j}\tau_{u,j}\sum_{v\in\mathcal{V}_u}\big[Y_{v,j}d_{v,j} - \log(1+e^{d_{v,j}})\big]
-\end{equation}
-immediately decouples occupancy and detection into two strictly convex weighted logistic M-steps.
-
-\section{Exact Louis Missing-Information Hessian and \texorpdfstring{$2\times 2$}{2x2} Intercept Accelerator}
-
-Differentiating the exact marginalized log-likelihood~\eqref{eq:margll} with respect to $(a_{u,j}, d_{v,j})$ yields exact unit scores:
-\begin{equation}
-  \frac{\partial \ell_{u,j}}{\partial a_{u,j}} = \tau_{u,j} - \psi_{u,j}, \qquad
-  \frac{\partial \ell_{u,j}}{\partial d_{v,j}} = \tau_{u,j}(Y_{v,j} - p_{v,j}).
-\end{equation}
-For second derivatives, let $s_{1,u,j} = \sum_{v\in\mathcal{V}_u} p_{v,j}$ and $s_{2,u,j} = \sum_{v\in\mathcal{V}_u} p_{v,j}(1-p_{v,j})$. Using $\partial \tau_{u,j}/\partial a_{u,j} = \tau_{u,j}(1-\tau_{u,j})$ and $\partial \tau_{u,j}/\partial d_{v,j} = -\tau_{u,j}(1-\tau_{u,j})p_{v,j}$ (both vanishing identically when $A_{u,j}=1$), the exact negative second derivatives (observed information) for unit $(u,j)$ are:
+with posterior quadrature weights $\pi_{s,j,q} \propto w_q \exp(\ell_{s,j,q})$. Letting $\psi_{u,q} = \sigma(a_{u,j}+\sigma_{w,j}x_q)$ and $\tau_{u,q} = 1$ (if $A_{u,j}=1$) or $\sigma(a_{u,j}+\sigma_{w,j}x_q+L_{u,j})$ (if $A_{u,j}=0$), exact differentiation yields the marginalized scores:
 \begin{align}
-  h_{oo,u,j} &= -\frac{\partial^2 \ell_{u,j}}{\partial a_{u,j}^2} = \psi_{u,j}(1-\psi_{u,j}) - \tau_{u,j}(1-\tau_{u,j}), \\
-  h_{dd,u,j}(v,v') &= -\frac{\partial^2 \ell_{u,j}}{\partial d_{v,j}\partial d_{v',j}} = \tau_{u,j} p_{v,j}(1-p_{v,j})\delta_{vv'} - \tau_{u,j}(1-\tau_{u,j}) p_{v,j}p_{v',j}, \\
-  h_{od,u,j}(v) &= -\frac{\partial^2 \ell_{u,j}}{\partial a_{u,j}\partial d_{v,j}} = +\tau_{u,j}(1-\tau_{u,j}) p_{v,j}.
+  \frac{\partial \ell_{s,j}}{\partial a_{u,j}} &= \sum_{q=1}^9 \pi_{s,j,q}(\tau_{u,q} - \psi_{u,q}) = \bar{\tau}_{u,j} - \bar{\psi}_{u,j}, \\
+  \frac{\partial \ell_{s,j}}{\partial d_{v,j}} &= \bar{\tau}_{u(v),j}\big(Y_{v,j} - p_{v,j}\big), \\
+  \frac{\partial \ell_{s,j}}{\partial \log\sigma_{w,j}} &= \sigma_{w,j} \sum_{q=1}^9 \pi_{s,j,q}\,x_q \sum_{u\in\mathcal{U}_s}(\tau_{u,q} - \psi_{u,q}),
 \end{align}
-Notice the positive cross-block curvature $h_{od} > 0$ when $A_{u,j}=0$, capturing the fundamental occupancy--detection trade-off. Summing $(h_{oo,u,j}, \sum_{v,v'} h_{dd,u,j}(v,v') = \tau_{u,j} s_{2,u,j} - \tau_{u,j}(1-\tau_{u,j})s_{1,u,j}^2, \sum_v h_{od,u,j}(v) = \tau_{u,j}(1-\tau_{u,j})s_{1,u,j})$ across all units $u$ gives the exact $2\times 2$ penalized observed Hessian for $(\beta_{0,j}, \alpha_{0,j})$ solved in \texttt{occ\_intercept\_newton\_cpp()} before each E-step.
+which are evaluated in parallel over $j=1,\dots,S$ inside \texttt{occ\_lbfgs\_cpp()} with deterministic cross-thread reductions for shared $(\bm{A}_{\text{sp}}, \bm{A}_{\text{st}}, \bm{U}_{\text{obs}})$.
 
-\section{Exact Marginalized Site-Clustered Huber--White Sandwich Covariance}
+\section{Joint GH + Louis Observed Information and Spatial-Confounding Schur Complement}
 
-Stacking the covariates for species $j$ as $\bm{\theta}_j = (\bm{\beta}_j^\top, \bm{\alpha}_j^\top)^\top \in \mathbb{R}^{P_{\text{occ}}+P_{\text{det}}}$, let $\bm{x}_u = \bm{x}^{\text{occ}}_{s(u)}$ and $\bm{w}_{u,j} = \sum_{v\in\mathcal{V}_u} p_{v,j}\bm{x}^{\text{det}}_v$. From Appendix~S2, the exact $(P_{\text{occ}}+P_{\text{det}})\times(P_{\text{occ}}+P_{\text{det}})$ observed information matrix decomposes cleanly in $O(V P_{\text{det}}^2 + U P_{\text{occ}}^2)$ operations:
-\begin{align}
-  \bm{H}_{oo,j} &= \sum_{u=1}^U h_{oo,u,j}\,\bm{x}_u\bm{x}_u^\top, \\
-  \bm{H}_{dd,j} &= \sum_{u=1}^U \Big(\tau_{u,j}\sum_{v\in\mathcal{V}_u} p_{v,j}(1-p_{v,j})\bm{x}^{\text{det}}_v\bm{x}^{\text{det}\top}_v - \tau_{u,j}(1-\tau_{u,j})\,\bm{w}_{u,j}\bm{w}_{u,j}^\top\Big), \\
-  \bm{H}_{od,j} &= \sum_{u=1}^U \tau_{u,j}(1-\tau_{u,j})\,\bm{x}_u\bm{w}_{u,j}^\top.
-\end{align}
-Aggregating exact unit scores $\bm{g}_{u,j} = \big[(\tau_{u,j}-\psi_{u,j})\bm{x}_u^\top,\; \tau_{u,j}\sum_{v\in\mathcal{V}_u}(Y_{v,j}-p_{v,j})\bm{x}^{\text{det}\top}_v\big]^\top$ by site $s \in \{1,\dots,N_{\text{sites}}\}$ gives $\bm{g}_{s,j} = \sum_{u: s(u)=s}\bm{g}_{u,j}$ and the meat matrix $\bm{M}_j = \sum_{s=1}^{N_{\text{sites}}} \bm{g}_{s,j}\bm{g}_{s,j}^\top$. Adding prior precisions $\bm{\Lambda}_j$ and ensuring strict positive definiteness via small diagonal jitter produces $\widehat{\mathrm{Cov}}_{\text{obs}} = (\bm{H}^{\text{obs}}_j + \bm{\Lambda}_j)^{-1}$ and $\widehat{\mathrm{Cov}}_{\text{sand}} = \widehat{\mathrm{Cov}}_{\text{obs}}\bm{M}_j\widehat{\mathrm{Cov}}_{\text{obs}}$, implemented in parallel over $j$ in \texttt{occ\_sandwich\_cov\_cpp()}.
-
-\section{REML Trait--Phylogeny Partial Pooling with Laplace Variance Correction}
-
-Given current species slope estimates $\bm{B} \in \mathbb{R}^{P\times S}$ and diagonal inverse-Hessian Laplace variances $v_{p,j} = [(\bm{H}^{\text{obs}}_j + \bm{\Lambda}_j)^{-1}]_{p,p}$, we approximate $\bm{B}_{p,\cdot}^\top \sim \mathcal{N}_S(\bm{T}\bm{g}_p, \sigma_p^2\bm{C}(\rho) + \mathrm{diag}(v_{p,\cdot}))$. For any candidate $\rho \in [0, 0.98]$, let $\bm{C}_\rho = \rho\bm{C}_{\text{phylo}} + (1-\rho)\bm{I}_S$. The GLS fourth-corner estimate is $\hat{\bm{G}}(\rho) = \bm{B}\bm{C}_\rho^{-1}\bm{T}(\bm{T}^\top\bm{C}_\rho^{-1}\bm{T})^{-1}$, with residuals $\bm{R} = \bm{B} - \hat{\bm{G}}\bm{T}^\top$. Incorporating Laplace estimation variance into the expected quadratic form gives
+Stacking all species-level regression and spline parameters as $\bm{\theta}_j = (\bm{\beta}_j^\top, \bm{\gamma}_j^\top, \bm{\alpha}_j^\top, \bm{\delta}_j^\top)^\top \in \mathbb{R}^D$, the exact negative second derivative of the waterbody-marginalized log-likelihood $\ell_{s,j}$ follows Louis's missing-information identity across both $z_{u,j}$ and the 9~quadrature nodes $r_{s,j}$ \citep{louis1982finding}:
 \begin{equation}
-  \hat{\sigma}_p^2(\rho) = \frac{\bm{r}_p^\top \bm{C}_\rho^{-1}\bm{r}_p + \sum_{j=1}^S (\bm{C}_\rho^{-1})_{j,j}\,v_{p,j}}{\max(1, S - Q)},
+  \bm{H}_{s,j} = -\frac{\partial^2 \ell_{s,j}}{\partial \bm{\theta}_j \partial \bm{\theta}_j^\top}
+  = \sum_{q=1}^9 \pi_{s,j,q}\,\bm{H}_{s,j,q}
+  - \sum_{q=1}^9 \pi_{s,j,q}(\bm{g}_{s,j,q} - \bm{g}_{s,j})(\bm{g}_{s,j,q} - \bm{g}_{s,j})^\top,
 \end{equation}
-and the profile REML log-likelihood
+where $\bm{g}_{s,j} = \sum_q \pi_{s,j,q}\bm{g}_{s,j,q}$ is the exact marginalized site score and $\bm{H}_{s,j,q}$ sums the exact conditional occupancy, detection, and occupancy--detection cross-block ($\bm{H}_{od}$) curvatures across $u \in \mathcal{U}_s$. Similarly, the exact marginalized site-level curvature with respect to a scalar site spatial shift $w_{s,j}$ is
 \begin{equation}
-  \ell_{\text{REML}}(\rho) = -\frac{1}{2}\sum_{p=1}^P \left[(S-Q)\log\hat{\sigma}_p^2(\rho) + \log|\bm{C}_\rho| + \frac{\bm{r}_p^\top \bm{C}_\rho^{-1}\bm{r}_p + \sum_j (\bm{C}_\rho^{-1})_{j,j} v_{p,j}}{\hat{\sigma}_p^2(\rho)}\right]
+  h^{\text{site}}_{s,j} = \sum_{q=1}^9 \pi_{s,j,q} \sum_{u\in\mathcal{U}_s}\big[\psi_{u,q}(1-\psi_{u,q}) - \tau_{u,q}(1-\tau_{u,q})\big]
+  - \sum_{q=1}^9 \pi_{s,j,q}(g_{o,s,q} - \bar{g}_{o,s})^2,
 \end{equation}
-is maximised over $\rho \in [0, 0.98]$ by Brent's method in $<1$\,ms. Conditional Gaussian priors for each species $j$ given $\bm{B}_{p,-j}$ have precision $\Lambda_{p,j} = (\bm{C}_{\hat{\rho}}^{-1})_{j,j}/\hat{\sigma}_p^2$ and mean $(\hat{\bm{G}}\bm{T}^\top)_{p,j} - \sum_{l\neq j} \frac{(\bm{C}_{\hat{\rho}}^{-1})_{j,l}}{(\bm{C}_{\hat{\rho}}^{-1})_{j,j}} R_{p,l}$, while fourth-corner standard errors follow $\mathrm{SE}(\hat{G}_{p,q}) = \hat{\sigma}_p \sqrt{[(\bm{T}^\top\bm{C}_{\hat{\rho}}^{-1}\bm{T})^{-1}]_{q,q}}$ with $S-Q$ Student-$t$ degrees of freedom.
+with exact cross-curvature vector $\bm{c}_{s,j} = -\partial^2 \ell_{s,j}/(\partial \bm{\theta}_j \partial w_{s,j})$. Assembling $\bm{H}_{aa,j} = \sum_s h^{\text{site}}_{s,j}\bm{b}_{\text{sp},s}\bm{b}_{\text{sp},s}^\top + v_{\text{sp},j}^{-1}\bm{S}_{\text{sp}}$ and $\bm{H}_{\theta a,j} = \sum_s \bm{c}_{s,j}\bm{b}_{\text{sp},s}^\top$ yields the exact spatial-confounding Schur complement $\bm{H}^{\text{marg}}_j = \bm{H}_{\theta\theta,j} - \bm{H}_{\theta a,j}\bm{H}_{aa,j}^{-1}\bm{H}_{\theta a,j}^\top$ (\texttt{occ\_joint\_info\_cpp()}).
 
-\section{Fisher-Calibrated Rank Thresholds and Exact Universal Inference}
+\section{Spatial-Projected Site-Clustered Sandwich and Exact Trend Covariance}
 
-For any candidate latent factor $(\bm{u}_d, \bm{v}_d)$ with effective row/basis dimension $a = m_{\text{eff}}$ and species dimension $b = S$, let $S_d = \sum_{i,j} W_{0,i,j}\, u_{i,d}^2 v_{j,d}^2$ denote its baseline Fisher energy (using frozen baseline Louis weights $W_{0,i,j}$). Writing $t = \max(2\sqrt{ab}, S_d - a - b)$ and $x_0 = \frac{1}{2}(t + \sqrt{\max(0, t^2 - 4ab)})$, the prediction-optimal threshold is
+Solving $\bm{H}_{aa,j}\bm{Z}_j = \bm{H}_{\theta a,j}^\top$ defines the spatial-projected site score $\tilde{\bm{g}}_{s,j} = \bm{g}_{s,j} - \bar{g}_{o,s,j}\bm{Z}_j^\top\bm{b}_{\text{sp},s}$, whose empirical outer product $\bm{M}_j = \frac{N_{\text{act}}}{N_{\text{act}}-1}\sum_s \tilde{\bm{g}}_{s,j}\tilde{\bm{g}}_{s,j}^\top$ satisfies $\mathbb{E}[\bm{M}_j] \approx \bm{H}^{\text{marg}}_j$ under correct specification without double-counting the Schur adjustment. Adding quadratic prior and spline penalties $\bm{\Lambda}_j$ yields $\widehat{\mathrm{Cov}}_{\text{obs}}(\hat{\bm{\theta}}_j) = (\bm{H}^{\text{marg}}_j + \bm{\Lambda}_j)^{-1}$ and $\widehat{\mathrm{Cov}}_{\text{sand}}(\hat{\bm{\theta}}_j) = \widehat{\mathrm{Cov}}_{\text{obs}}\bm{M}_j\widehat{\mathrm{Cov}}_{\text{obs}}$ \citep{huber1967behavior,white1982maximum}. For linearised interannual trend slopes $\hat{\omega}_j = \bm{c}_{\text{lin}}^\top \bm{B}_{\text{time}}\hat{\bm{\gamma}}_j = \bm{w}_{\text{lin}}^\top\hat{\bm{\gamma}}_j$ (where $\bm{c}_{\text{lin}} = (t - \bar{t})/\sum(t-\bar{t})^2$), \texttt{confint(..., parm = "trends")} computes exact standard errors $\mathrm{SE}(\hat{\omega}_j) = \sqrt{\bm{w}_{\text{lin}}^\top \widehat{\mathrm{Cov}}(\hat{\bm{\gamma}}_j)\bm{w}_{\text{lin}}}$, and \texttt{predict\_trends()} propagates the exact joint $(\beta_{0,j}, \bm{\gamma}_j)$ covariance block via the delta method.
+
+\section{Fellner--Schall Spatial REML and PQL De-Shrunk Phylogenetic Meta-Regression}
+
+For each spatial B-spline latent axis $d$, let $w_{s,d} = \sum_{j=1}^S V_{j,d}^2 h^{\text{site}}_{s,j}$ and $\bm{H}_d = \bm{B}_{\text{sp}}^\top \mathrm{diag}(\bm{w}_d)\bm{B}_{\text{sp}} + \lambda_{\text{sp},d}\bm{S}_{\text{sp}}$. The generalised Fellner--Schall REML update \citep{wood2017pql} sets
 \begin{equation}
-  \tau_{\text{pred}}(S_d, a, b) = 2\!\left(a + b + \frac{2ab}{x_0}\right),
+  \mathrm{edf}_d = M_{\text{sp}} - \lambda_{\text{sp},d}\,\mathrm{tr}\big(\bm{S}_{\text{sp}}\bm{H}_d^{-1}\big), \qquad
+  \lambda_{\text{sp},d}^{\text{new}} = \frac{\mathrm{edf}_d}{\bm{a}_d^\top \bm{S}_{\text{sp}}\bm{a}_d}.
 \end{equation}
-which reduces algebraically to the Gavish--Donoho optimal hard threshold in the Gaussian constant-variance limit \citep{gavish2014optimal} and adapts automatically to binary/count heteroscedasticity and missing information through $W_0$. The support-recovery threshold $\tau_{\text{supp}}(a, b, \alpha) = (\sqrt{a} + \sqrt{b} + \sqrt{2\log(1/\alpha)})^2$ matches Gordon's finite-sample operator-norm tail bound for Gaussian random matrices.
+For fourth-corner trait and phylogenetic partial pooling, let $v_{p,j}^{\text{data}} = [(\bm{H}^{\text{marg}}_j + \bm{\Lambda}_{\text{spline},j})^{-1}]_{p,p}$ be the data-only marginalized slope variance (excluding trait/phylogeny priors). Constructing the PQL working unshrunk response $\tilde{b}_{p,j} = \hat{b}_{p,j} + v_{p,j}^{\text{data}}\tau_{p,j}^{\text{prev}}(\hat{b}_{p,j}-\mu_{p,j}^{\text{prev}})$ \citep{breslow1993approximate} gives $\tilde{\bm{b}}_p \sim \mathcal{N}_S(\bm{T}\bm{g}_p, \bm{V}_p(\sigma_p^2,\rho))$ with $\bm{V}_p = \sigma_p^2\bm{C}(\rho) + \mathrm{diag}(v_{p,\cdot}^{\text{data}})$. Maximising the exact REML log-likelihood
+\begin{equation}
+  \ell_{\text{REML}}(\rho,\bm{\sigma}^2) = -\frac{1}{2}\sum_{p=1}^P\Big[\log|\bm{V}_p| + \log|\bm{T}^\top\bm{V}_p^{-1}\bm{T}| + (\tilde{\bm{b}}_p - \bm{T}\hat{\bm{g}}_p)^\top \bm{V}_p^{-1}(\tilde{\bm{b}}_p - \bm{T}\hat{\bm{g}}_p)\Big]
+\end{equation}
+yields unbiased $(\hat{\bm{G}}, \hat{\bm{\sigma}}^2, \hat{\rho})$, exact GLS fourth-corner covariance $\widehat{\mathrm{Cov}}(\hat{\bm{g}}_p) = (\bm{T}^\top\bm{V}_p^{-1}\bm{T})^{-1}$ (Student-$t$ with $S-Q$ df), conditional Gaussian species priors, and the \citet{kass1989approximate} hyperparameter variance correction $\Delta_{p,j}^{\text{KS}} = [v_{p,j}^{\text{data}}/(v_{p,j}^{\text{data}} + \tau_{p,j}^{-1})]^2 \bm{t}_j^\top\widehat{\mathrm{Cov}}(\hat{\bm{g}}_p)\bm{t}_j$.
 
-\begin{proposition}[Finite-Sample Validity of \texttt{validate\_jsdm()}]
-Let $\hat{\theta}_1$ be any model fitted strictly on a training split $\mathcal{D}_1$ independent of validation split $\mathcal{D}_2$. For any tested block $h \in \{1,\dots,m\}$ with reduced predictor $\hat{\theta}_{1,-h}$, define $E_h = \exp(\ell_{\mathcal{D}_2}(\hat{\theta}_1) - \ell_{\mathcal{D}_2}(\hat{\theta}_{1,-h}))$. Whenever $\mathcal{D}_2$ is generated under the simple null $\theta^* = \hat{\theta}_{1,-h}$, $\mathbb{E}_{\theta^*}[E_h] = \int \frac{p(\mathcal{D}_2;\hat{\theta}_1)}{p(\mathcal{D}_2;\theta^*)} p(\mathcal{D}_2;\theta^*)\,d\mathcal{D}_2 = 1$. Consequently, weighted Bonferroni (\texttt{control = "FWER"}) satisfies $\mathbb{P}(\text{any false rejection}) \le \alpha$, and weighted e-BH (\texttt{control = "FDR"}) satisfies $\mathrm{FDR} \le \alpha$ for every finite sample size and arbitrary dependence among $E_1,\dots,E_m$ \citep{wasserman2020universal,wang2022false}.
+\section{REML-edf Fisher Rank Thresholds and Site-Split Validation}
+
+For any candidate latent factor with effective row/basis dimension $a = m_{\text{eff}}$ (using $\mathrm{edf}_d$ for penalised spatial/spatiotemporal splines) and species dimension $b = S$, let $S_d = \sum_{i,j} W_{0,i,j}\,u_{i,d}^2 v_{j,d}^2$ denote its baseline marginalized Fisher energy (discounted by $1/(1+W_{0,s,j}\sigma_{w,j}^2)$ for waterbody REs). Writing $t = \max(2\sqrt{ab}, S_d - a - b)$ and $x_0 = \frac{1}{2}(t + \sqrt{\max(0, t^2 - 4ab)})$, the prediction-optimal threshold is $\tau_{\text{pred}}(S_d, a, b) = 2(a + b + 2ab/x_0)$ \citep{gavish2014optimal}, while support recovery uses Gordon's finite-sample bound $\tau_{\text{supp}}(a,b,\alpha) = (\sqrt{a}+\sqrt{b}+\sqrt{2\log(1/\alpha)})^2$.
+
+\begin{proposition}[Site-Split Composite-Null Validation]
+Let $\mathcal{D}_1$ and $\mathcal{D}_2$ consist of strictly disjoint waterbodies/sites so observations in $\mathcal{D}_2$ are independent of $\mathcal{D}_1$ conditional on covariates and coordinates.
+\begin{enumerate}
+  \item Under \texttt{null\_mode = "refit"}, let $\hat{\theta}_1$ be fitted on $\mathcal{D}_1$ and $\hat{\theta}_{0,\mathcal{D}_2} = \arg\max_{\theta\in\Theta_0} \ell_{\mathcal{D}_2}(\theta)$. Then $E = \exp(\ell_{\mathcal{D}_2}(\hat{\theta}_1) - \ell_{\mathcal{D}_2}(\hat{\theta}_{0,\mathcal{D}_2}))$ satisfies $\mathbb{E}_{\theta^*}[E] \le 1$ for every $\theta^* \in \Theta_0$ and every finite sample size \citep{wasserman2020universal}, ensuring exact weighted Bonferroni FWER and weighted e-BH FDR control \citep{wang2022false}.
+  \item Under \texttt{null\_mode = "train\_refit"}, both $\hat{\theta}_1$ and $\hat{\theta}_{0,\mathcal{D}_1}$ are fitted strictly on $\mathcal{D}_1$ under identical regularisation priors. Conditional on $\mathcal{D}_1$, the per-site GH-marginalized log-likelihood differences $\Delta_s = \ell_s(\hat{\theta}_1) - \ell_s(\hat{\theta}_{0,\mathcal{D}_1})$ across $s \in \mathcal{D}_2$ are independent across sites, yielding a valid site-clustered paired $t$-test of predictive superiority $H_0^{\text{pred}}: \mathbb{E}[\Delta_s \mid \mathcal{D}_1] \le 0$ free of the \citet{tse2022universal} nuisance-df refitting penalty.
+\end{enumerate}
 \end{proposition}
 
 \end{document}

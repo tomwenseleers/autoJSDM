@@ -13,7 +13,7 @@ phylogenetic signal estimation."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">autoJSDM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,6 +60,8 @@ phylogenetic signal estimation.</p>
 <span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"binomial"</span>, <span class="st">"poisson"</span>, <span class="st">"nb"</span>, <span class="st">"gaussian"</span><span class="op">)</span>,</span>
 <span>  phylo_signal <span class="op">=</span> <span class="fl">0.4</span>,</span>
 <span>  spatial_signal <span class="op">=</span> <span class="fl">0.7</span>,</span>
+<span>  spatial_cov_corr <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  zero_env <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -75,6 +77,9 @@ phylogenetic signal estimation.</p>
 <span>  k_obs <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>  phylo_signal <span class="op">=</span> <span class="fl">0.35</span>,</span>
 <span>  spatial_signal <span class="op">=</span> <span class="fl">0.75</span>,</span>
+<span>  spatial_cov_corr <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  site_re_sd <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  zero_env <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  mean_det_logit <span class="op">=</span> <span class="op">-</span><span class="fl">0.8</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -117,6 +122,18 @@ phylogenetic signal estimation.</p>
 <dd><p>True spatial signal fraction of latent factors in <code>[0, 1]</code> (default <code>0.7</code>).</p></dd>
 
 
+<dt id="arg-spatial-cov-corr">spatial_cov_corr<a class="anchor" aria-label="anchor" href="#arg-spatial-cov-corr"></a></dt>
+<dd><p>Fraction of environmental covariate variance that is
+spatially autocorrelated (in <code>[0, 1]</code>, default <code>0</code>; set e.g.
+<code>0.6</code> to simulate spatial confounding between covariates and latent
+spatial factors).</p></dd>
+
+
+<dt id="arg-zero-env">zero_env<a class="anchor" aria-label="anchor" href="#arg-zero-env"></a></dt>
+<dd><p>Logical; set all non-intercept environmental slopes to zero
+(useful for null-environment Universal Inference benchmarks; default <code>FALSE</code>).</p></dd>
+
+
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Optional RNG seed.</p></dd>
 
@@ -135,6 +152,12 @@ phylogenetic signal estimation.</p>
 
 <dt id="arg-k-obs">k_obs<a class="anchor" aria-label="anchor" href="#arg-k-obs"></a></dt>
 <dd><p>Number of true observer-species detection latent factors (default <code>2L</code>).</p></dd>
+
+
+<dt id="arg-site-re-sd">site_re_sd<a class="anchor" aria-label="anchor" href="#arg-site-re-sd"></a></dt>
+<dd><p>Standard deviation of persistent species-specific
+unstructured site/waterbody random effects shared across years in
+<code>sim_opportunistic_jsdm()</code> (default <code>0</code>).</p></dd>
 
 
 <dt id="arg-mean-det-logit">mean_det_logit<a class="anchor" aria-label="anchor" href="#arg-mean-det-logit"></a></dt>

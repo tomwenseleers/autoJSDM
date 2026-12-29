@@ -204,13 +204,17 @@ phylo_cor_matrix <- function(phylo, species = NULL) {
   C
 }
 
-# Exact Empirical-Bayes / REML update for species slopes B (P x S) given
-# trait matrix Tr (Q x S), phylogenetic correlation C (S x S), and
-# Laplace slope variance B_var (P x S):
-#   B = G %*% Tr + E,  E_p ~ N(0, sigma_p^2 * C_rho),  C_rho = rho * C + (1 - rho) * I_S
-# Returns updated G, SE_G, sigma2, rho, prior_mean (P x S), and prior_prec (P x S).
+# Exact Empirical-Bayes / REML phylogenetic meta-regression update for species
+# slopes B (P x S) given trait matrix Tr (Q x S), phylogenetic correlation
+# C (S x S), and data-only exact marginalized slope variances B_var (P x S):
+#   b_p ~ N_S(Tr^T g_p, sigma_p^2 * C_rho + diag(v_p)),
+#   C_rho = rho * C + (1 - rho) * I_S.
+# Down-weights poorly estimated species automatically via exact marginal
+# covariance V_p = sigma_p^2 * C_rho + diag(B_var[p, ]), avoiding complete-data
+# over-precision and shrinkage feedback loops.
 .update_trait_phylo_eb <- function(B, B_var, Tr = NULL, C = NULL,
-                                   estimate_phylo = TRUE, min_sd = 0.15, max_sd = 5.0) {
+                                   estimate_phylo = TRUE, min_sd = 0.20, max_sd = 5.0,
+                                   prior_mean_used = NULL, prior_prec_used = NULL) {
   P <- nrow(B); S <- ncol(B)
   if (is.null(Tr)) {
     Tr <- matrix(1.0, 1L, S)
@@ -221,67 +225,104 @@ phylo_cor_matrix <- function(phylo, species = NULL) {
     stopifnot(ncol(Tr) == S)
   }
   Q <- nrow(Tr)
+  Tmat <- t(Tr) # S x Q
   has_phylo <- !is.null(C) && isTRUE(estimate_phylo) && S >= 4L
+  B_var <- matrix(pmax(1e-6, pmin(100.0, as.numeric(B_var))), nrow = P, ncol = S)
+  # PQL / Breslow-Clayton working unshrunk species response:
+  # recovers data-level estimate b_work = b_map + v_data * tau_used * (b_map - mu_used)
+  # so iterated REML NEVER double-counts shrinkage or collapses sigma_p^2 -> 0!
+  B_work <- B
+  if (!is.null(prior_mean_used) && !is.null(prior_prec_used)) {
+    shift <- B_var * prior_prec_used * (B - prior_mean_used)
+    shift <- matrix(pmax(-4.0, pmin(4.0, as.numeric(shift))), nrow = P, ncol = S)
+    B_work <- B + shift
+  }
+  pen_T <- diag(1e-5, Q); pen_T[1L, 1L] <- 1e-7
 
-  # Profile 1-D REML log-likelihood over Pagel's rho in [0, 0.99]
+  # Exact 1-D REML for a single covariate p given fixed correlation matrix Cr
+  fit_one_p <- function(bp, vp, Cr) {
+    reml_s2 <- function(log_s2) {
+      s2 <- exp(log_s2)
+      Vp <- s2 * Cr
+      diag(Vp) <- diag(Vp) + vp
+      L <- tryCatch(chol(Vp), error = function(e) chol(Vp + diag(1e-5, S)))
+      logdet_V <- 2 * sum(log(diag(L)))
+      Vinv <- chol2inv(L)
+      TVi <- Tr %*% Vinv
+      TVT <- TVi %*% Tmat + pen_T
+      Lt <- tryCatch(chol(TVT), error = function(e) chol(TVT + diag(1e-4, Q)))
+      logdet_TVT <- 2 * sum(log(diag(Lt)))
+      TVT_inv <- chol2inv(Lt)
+      gp <- as.numeric(TVT_inv %*% (TVi %*% bp))
+      rp <- bp - as.numeric(Tmat %*% gp)
+      qf <- as.numeric(crossprod(rp, Vinv %*% rp))
+      ll <- -0.5 * (logdet_V + logdet_TVT + qf)
+      list(ll = ll, gp = gp, TVT_inv = TVT_inv, s2 = s2)
+    }
+    opt <- stats::optimize(function(ls2) reml_s2(ls2)$ll,
+                           interval = c(log(min_sd^2), log(max_sd^2)),
+                           maximum = TRUE, tol = 1e-3)
+    reml_s2(opt$maximum)
+  }
+
   eval_rho <- function(rho) {
     Cr <- if (has_phylo) rho * C + (1 - rho) * diag(S) else diag(S)
-    L <- tryCatch(chol(Cr), error = function(e) chol(Cr + diag(1e-4, S)))
-    logdet_C <- 2 * sum(log(diag(L)))
-    Cinv <- chol2inv(L)
-    # GLS trait effects G = B C^{-1} T^T (T C^{-1} T^T + eps I)^{-1}
-    TCi <- Tr %*% Cinv
-    TCT <- TCi %*% t(Tr)
-    pen_T <- diag(1e-4, Q); pen_T[1L, 1L] <- 1e-6
-    TCT_inv <- chol2inv(chol(TCT + pen_T))
-    G <- (B %*% t(TCi)) %*% TCT_inv
-    R <- B - G %*% Tr
-    # Expected quadratic form including Laplace sampling variance B_var!
-    cinv_diag <- diag(Cinv)
-    df_eff <- max(1, S - Q)
+    G <- matrix(0, P, Q)
+    G_se <- matrix(0, P, Q)
+    var_mu <- matrix(0, P, S)
     sigma2 <- numeric(P)
-    reml_ll <- 0
+    total_reml <- 0
     for (p in seq_len(P)) {
-      rp <- R[p, ]
-      qf <- as.numeric(crossprod(rp, Cinv %*% rp)) + sum(cinv_diag * B_var[p, ])
-      s2 <- max(min_sd^2, min(max_sd^2, qf / df_eff))
-      sigma2[p] <- s2
-      reml_ll <- reml_ll - 0.5 * (df_eff * log(s2) + logdet_C + qf / s2)
+      fp <- fit_one_p(B_work[p, ], B_var[p, ], Cr)
+      G[p, ] <- fp$gp
+      G_se[p, ] <- sqrt(pmax(1e-12, diag(fp$TVT_inv)))
+      var_mu[p, ] <- pmax(0, rowSums((Tmat %*% fp$TVT_inv) * Tmat))
+      sigma2[p] <- fp$s2
+      total_reml <- total_reml + fp$ll
     }
-    list(reml_ll = reml_ll, G = G, sigma2 = sigma2, Cinv = Cinv, TCT_inv = TCT_inv, rho = rho)
+    list(reml_ll = total_reml, G = G, G_se = G_se, var_mu = var_mu,
+         sigma2 = sigma2, Cr = Cr, rho = rho)
   }
 
   if (has_phylo) {
-    opt <- stats::optimize(function(r) eval_rho(r)$reml_ll, interval = c(0, 0.98), maximum = TRUE)
-    best <- eval_rho(opt$maximum)
+    # Coarse grid + Brent polish avoids local optima on profile REML over rho
+    grid_r <- c(0, 0.15, 0.35, 0.6, 0.85)
+    vals <- vapply(grid_r, function(r) eval_rho(r)$reml_ll, numeric(1))
+    i_best <- which.max(vals)
+    lo <- if (i_best == 1L) 0 else grid_r[i_best - 1L]
+    hi <- if (i_best == length(grid_r)) 0.98 else grid_r[i_best + 1L]
+    opt_r <- stats::optimize(function(r) eval_rho(r)$reml_ll,
+                             interval = c(lo, hi), maximum = TRUE, tol = 0.02)
+    best <- if (opt_r$objective >= vals[i_best]) eval_rho(opt_r$maximum) else eval_rho(grid_r[i_best])
   } else {
     best <- eval_rho(0)
   }
 
-  # Compute frequentist SEs for fourth-corner trait matrix G (P x Q)
-  G_se <- matrix(0, P, Q)
-  tct_d <- pmax(0, diag(best$TCT_inv))
-  for (p in seq_len(P)) {
-    # Variance of G[p, ] = sigma2[p] * (T C^{-1} T^T)^{-1} (already accounts for B_var!)
-    G_se[p, ] <- sqrt(best$sigma2[p] * tct_d)
-  }
   dimnames(best$G) <- list(rownames(B), rownames(Tr))
-  dimnames(G_se) <- dimnames(best$G)
+  dimnames(best$G_se) <- dimnames(best$G)
 
-  # Conditional Gaussian prior mean & precision for each species j given remaining species:
-  # p(beta_{pj} | beta_{p,-j}) has precision Cinv[j,j] / sigma2[p] and
-  # mean (G Tr)_{pj} - sum_{l != j} (Cinv[j,l] / Cinv[j,j]) * (beta_{pl} - (G Tr)_{pl})
+  L_c <- tryCatch(chol(best$Cr), error = function(e) chol(best$Cr + diag(1e-4, S)))
+  Cinv <- chol2inv(L_c)
   GT <- best$G %*% Tr
-  R <- B - GT
-  cinv_d <- diag(best$Cinv)
+  R <- B_work - GT
+  cinv_d <- diag(Cinv)
   prior_mean <- GT
   if (has_phylo && best$rho > 1e-4) {
-    # Off-diagonal phylogenetic borrowing across species
-    W_off <- best$Cinv
+    W_off <- Cinv
     diag(W_off) <- 0
     prior_mean <- GT - sweep(R %*% W_off, 2L, cinv_d, "/")
   }
+  # True between-species conditional prior precision (NEVER inflated by complete-data variance!)
   prior_prec <- outer(1.0 / best$sigma2, cinv_d)
-  list(G = best$G, G_se = G_se, sigma2 = best$sigma2, rho = best$rho,
-       prior_mean = prior_mean, prior_prec = prior_prec, Cinv = best$Cinv)
+  # Keep intercept weakly regularised to avoid shrinking prevalence across species
+  prior_prec[1L, ] <- pmin(prior_prec[1L, ], 0.25)
+
+  # Kass-Steffey (1989) hyperparameter variance correction for estimating G:
+  # Var_EB(beta_{p,j} | Y) = Var(beta | Y, G_hat) + w_shrink^2 * Var(T_j^T G_hat_p)
+  prior_var_cond <- 1.0 / pmax(1e-8, prior_prec)
+  w_shrink <- B_var / (B_var + prior_var_cond)
+  ks_var <- (w_shrink^2) * best$var_mu
+
+  list(G = best$G, G_se = best$G_se, sigma2 = best$sigma2, rho = best$rho,
+       prior_mean = prior_mean, prior_prec = prior_prec, ks_var = ks_var, Cinv = Cinv)
 }

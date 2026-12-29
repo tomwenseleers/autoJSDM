@@ -20,7 +20,13 @@ predict_richness(object, X_new = NULL, coords_new = NULL, years = NULL)
 
 predict_phenology(object, scale = c("relative", "logit"))
 
-predict_trends(object, X_new = NULL, coords_new = NULL, level = 0.95)
+predict_trends(
+  object,
+  X_new = NULL,
+  coords_new = NULL,
+  level = 0.95,
+  ci_type = c("sandwich", "observed")
+)
 }
 \arguments{
 \item{object}{A fitted \code{"autoJSDM"} object.}
@@ -29,7 +35,7 @@ predict_trends(object, X_new = NULL, coords_new = NULL, level = 0.95)
 to the fitted sites).}
 
 \item{coords_new}{Optional 2-column coordinates for new sites (projects onto
-the fitted spatial B-spline GP latent field).}
+the fitted spatial and spatiotemporal B-spline latent fields).}
 
 \item{years}{Optional integer vector of year indices to predict (defaults to
 all fitted years \code{1:n_years}).}
@@ -41,16 +47,22 @@ all fitted years \code{1:n_years}).}
 \code{[0, 1]} per species) or \code{"logit"}.}
 
 \item{level}{Confidence level for \code{predict_trends()} (default \code{0.95}).}
+
+\item{ci_type}{Variance estimator for \code{predict_trends()}:
+\code{"sandwich"} (default) or \code{"observed"}.}
 }
 \value{
 A 3-D array (\code{n_sites x n_years x S}) for
-  \code{predict_occupancy()}, a matrix (\code{n_sites x n_years}) plus
-  per-site linear richness change slopes for \code{predict_richness()},
-  a matrix (\code{n_weeks x S}) for \code{predict_phenology()}, and a
-  tidy \code{data.frame} of yearly mean occupancy trajectories with 95\% CIs
-  for \code{predict_trends()}.
+  \code{predict_occupancy()}, a list of richness trajectories and 15-year
+  change slopes for \code{predict_richness()}, a matrix for
+  \code{predict_phenology()}, and a tidy \code{data.frame} for
+  \code{predict_trends()}.
 }
 \description{
-Fast out-of-sample predictions across arbitrary new sites/waterbodies (e.g.,
-all 93,135 waterbodies in a region) and years from an \code{"autoJSDM"} fit.
+Fast out-of-sample predictions across arbitrary new sites/waterbodies and
+years from an \code{"autoJSDM"} fit. When persistent waterbody random effects
+\eqn{\sigma_{w,j}} were fitted, response-scale occupancy predictions integrate
+over \eqn{r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)} via exact 9-point
+Gauss--Hermite quadrature for new sites (or add posterior \eqn{\hat{r}_{s,j}}
+when predicting on training sites).
 }

@@ -1,26 +1,26 @@
 # autoJSDM — Fast Generalised & Opportunistic Joint Species Distribution Modelling
 
-**autoJSDM** is a lean, multithreaded R/C++17 OpenMP package for frequentist penalised-likelihood **Joint Species Distribution Modelling (JSDM)** with **automatic latent-dimension selection** and **calibrated frequentist inference**. It unifies two major workflows under one fast computational engine:
+**autoJSDM** (v0.2.0) is a lean, multithreaded R/C++17 OpenMP package for frequentist penalised-likelihood **Joint Species Distribution Modelling (JSDM)** with **automatic latent-dimension selection** and **calibrated frequentist inference**. It unifies two major workflows under one fast computational engine:
 
-1. **Standard (perfect-detection) JSDMs (`jsdm()`):** Presence-absence (Bernoulli-logit), count (Poisson-log, Negative Binomial NB2-log), continuous (Gaussian), and positive (Gamma-log) metacommunities with native `NA` missing-value handling, environmental covariates, fourth-corner species traits, phylogenetic partial pooling (REML Pagel's $\rho$), and B-spline projected spatial GP latent factors.
-2. **Opportunistic Spatiotemporal Site-Occupancy JSDMs (`occ_jsdm()`):** Designed for massive citizen-science checklist portals (GBIF, iNaturalist, eBird, Waarnemingen.be / Observation.org), jointly disentangling **imperfect detection**, **cyclic seasonal phenology**, **observer-species reporting biases**, **environmental & trait-phylogeny niches**, **smooth interannual trends**, and **spatial/spatiotemporal residual co-occurrence**—in **minutes on a laptop** rather than **days on an HPC cluster**.
+1. **Standard (perfect-detection) JSDMs (`jsdm()`):** Presence-absence (Bernoulli-logit), count (Poisson-log, Negative Binomial NB2-log), continuous (Gaussian), and positive (Gamma-log) metacommunities with native `NA` missing-value handling, environmental covariates, fourth-corner species traits, PQL de-shrunk REML phylogenetic meta-regression (Pagel's $\rho$), B-spline projected spatial GP latent factors, and spatial-confounding Schur-complement sandwich CIs.
+2. **Opportunistic Spatiotemporal Site-Occupancy JSDMs (`occ_jsdm()`):** Built for massive citizen-science checklist portals (GBIF, iNaturalist, eBird, Waarnemingen.be / Observation.org), integrating out both site–year latent presence $z_{u,j}$ (analytically) and **persistent species-specific waterbody random effects** $r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)$ via **exact 9-point Gauss–Hermite quadrature**, optimised to tight convergence via **compiled C++17 OpenMP L-BFGS** with **REML spatial smoothness** estimation, cyclic seasonal phenology, observer–species detection axes, smooth interannual trends, and site-split validation.
 
 ## Why autoJSDM?
 
-| Capability | Bayesian HMC / Stan (e.g. Fajgenblat et al. 2025) | Naive Presence-Absence JSDM | **autoJSDM (C++17 OpenMP)** |
+| Capability | Bayesian HMC / Stan (Fajgenblat et al. 2025) | Naive Presence-Absence JSDM | **autoJSDM v0.2.0 (C++17 OpenMP)** |
 | :--- | :--- | :--- | :--- |
-| **Flanders Odonata (112.6k visits × 50 spp × 15 yrs)** | **7 days on 36 HPC cores** (6,048 CPU-h) | Seconds (severely biased) | **4.9 min on 4 threads** (0.32 CPU-h; **~18,600× less CPU**) |
-| **Extrapolation to all 93,135 Flanders waterbodies** | Post-hoc MCMC draws | Biased occupancy & trends | **11.5 s** (69.9M site-year-species predictions) |
-| **Empirical 95% frequentist CI coverage** | Prior-dependent; not calibrated | **68.4%** (severe under-coverage) | **95.3%–95.6%** (Louis + site-clustered sandwich) |
-| **Interannual trend bias under rising survey effort** | Unbiased (at massive cost) | **+0.197 logit/yr** (spurious increases) | **-0.004 logit/yr** (virtually unbiased) |
-| **Latent factor dimension choice** | Fixed a priori (`N_dims`) or slow WAIC/LOO | Fixed a priori or slow CV | **Automatic** Fisher-calibrated rank (`prediction`/`support`/`bic`) |
-| **Finite-sample post-selection validation** | Posterior predictive checks only | None | **Exact Universal Inference** (`validate_jsdm()`, FWER & e-BH FDR) |
+| **Flanders Odonata (112.6k visits × 50 spp × 15 yrs)** | **7 days on 36 HPC cores** (6,048 CPU-h; ~3 days warm-started laptop HMC) | Seconds (severely biased) | **8.2 min on 8 threads** (1.09 CPU-h, fully converged, 14 sp + 17 obs + GH waterbody REs) |
+| **Extrapolation to all 93,135 Flanders waterbodies** | Post-hoc MCMC draws | Biased occupancy & trends | **43.4 s** (69.9M GH-marginalized predictions) |
+| **Empirical 95% coverage (LVs + confounding + low det)** | Prior-dependent; not guaranteed | **46.1%** (severe under-coverage) | **93.6%–96.2%** (GH + Louis + spatial-Schur + Kass–Steffey) |
+| **Trend slope 95% coverage (exact Fisher/sandwich)** | Posterior draws | Severely biased under effort boom | **95.0%** (exact joint `(Intercept, B_time)` covariance) |
+| **Latent factor dimension choice** | Fixed *a priori* (`10, 5, 5`) | Fixed *a priori* or slow CV | **Automatic** REML-edf Fisher-calibrated rank (stopped naturally at `14` & `17`) |
+| **Site-split out-of-sample & Universal Inference** | Posterior predictive checks only | None | **Site-split `validate_jsdm()`** (0/100 `val_refit` & 1/100 `train_refit` null FP) |
 
 ---
 
-## Highlight 1: Flanders Odonata Citizen-Science Metacommunity (112,576 Visits, 93,135 Waterbodies)
+## Highlight 1: Converged Flanders Odonata Case Study (112,576 Checklists, 93,135 Waterbodies)
 
-Applied to the public Flanders dragonfly & damselfly checklist archive from Fajgenblat et al. (2025, *Ecology Letters*, 467,126 sightings filtered to 112,576 checklists across 6,092 standing waterbodies, 50 species, 15 years [2009–2023], and 441 observers), `occ_jsdm()` fits the full spatiotemporal site-occupancy JSDM in **292.0 s** (4 OpenMP threads), automatically selecting **10 spatial GP latent factors** (93.5% spatial signal) and **5 observer detection factors**, and confirming all **18/18 model blocks & latent axes** on held-out 20% validation visits at exact finite-sample $\text{FWER} \le 0.05$.
+Applied to the publicly released **desensitized** Flanders dragonfly & damselfly checklist archive from Fajgenblat et al. (2025, *Ecology Letters*; week-aggregated `linked_sightings_desensitized.csv`, 467,126 sightings filtered identically to 112,576 checklists across 6,092 standing waterbodies, 50 species, 15 years [2009–2023], and 441 observers), `occ_jsdm()` converges cleanly in **490.1 s (8.2 min on 8 laptop threads; 1.09 CPU-hours)** (`342` L-BFGS iterations, `final delta_ll = 0.12`, exact marginalized log-likelihood `-588,147.2`), automatically stopping without hitting rank caps at **14 REML spatial GP axes** (14×14 ~20 km grid, $\lambda_{\text{sp}} \in [0.038, 0.302]$, $\text{edf} \in [20.6, 52.3]$) and **17 observer detection axes**, with substantial persistent waterbody heterogeneity (median $\hat{\sigma}_w = 2.24$, mean spatial signal $= 39.7\%$) and REML phylogenetic signal $\hat{\rho}_{\text{occ}} = 10.8\%$ (closely matching the 11.3% posterior median in Fajgenblat et al. 2025). On an **80/20 site-level split** (1,219 completely disjoint validation waterbodies), paired predictive validation (`null_mode = "train_refit"`) confirms all **5/5 model blocks** simultaneously at `FWER <= 0.05` (with exact composite-null `val_refit` Universal Inference also confirming phenology and observer factors).
 
 ### Disentangling Seasonal Phenology & Observer Skill / Preference Bias
 
@@ -28,23 +28,23 @@ Applied to the public Flanders dragonfly & damselfly checklist archive from Fajg
 
 ### Environmental Associations, Fourth-Corner Traits & Residual Co-Occurrence
 
-`autoJSDM` recovers 213/600 significant environmental associations (95% Louis + site-clustered sandwich CIs), 19 significant fourth-corner trait–environment interactions (e.g., warm-adapted thermal index STI positively linked to coastal habitats $+1.02$, $p = 8.1 \times 10^{-6}$, and brownfields $+0.66$, $p = 0.011$; nutrient preference positively linked to alluvial forests $+0.70$ and negatively to oligotrophic coastal habitats $-0.77$; permanent-pond specialists positively linked to pond area $+0.37$, $p = 3.6 \times 10^{-5}$), and crisp ecological guild structure in residual co-occurrence.
+With exact GH waterbody marginalization, spatial-confounding Schur complements, and unbiased REML meta-regression, `autoJSDM` identifies **179/600** significant species–environment associations and **11 robust fourth-corner trait–environment interactions** (e.g., permanent-pond preference positively linked to waterbody area $+0.644, p = 4.6 \times 10^{-4}$ and wetlands $+0.567$, and negatively linked to temporary deciduous-forest pools $-0.475$ and heathland pools $-0.486$; nutrient level positively linked to wetlands $+1.171, p = 0.0019$ and alluvial forests $+1.004, p = 0.0081$; Species Thermal Index positively linked to warm brownfields $+0.827, p = 0.050$). Across the 14 spatial GP axes, residual co-occurrence sharply resolves the bog/heathland specialist guild (*Coenagrion hastulatum*, *Somatochlora arctica*, *Leucorrhinia dubia*, *L. rubicunda*, *Aeshna juncea*, *Sympetrum danae*), early-successional pioneers, and large eutrophic waterbody guilds.
 
 ![Flanders Odonata environmental associations and residual co-occurrence matrix](man/figures/fig3_flanders_community.png)
 
-### 15-Year Occupancy Trajectories & 93,135-Waterbody Richness Maps (11.5 s)
+### 15-Year Occupancy Trajectories & 93,135-Waterbody Richness Maps (43.4 s)
 
-Extrapolating the fitted occupancy model across **all 93,135 standing waterbodies in Flanders** over all 15 years takes **11.5 seconds**, clearly recovering the iconic high-richness Campine hotspot (northeastern Flanders, >22 species) alongside warm-adapted Mediterranean range expansions (*Leucorrhinia caudalis*, *Sympetrum meridionale*, *Aeshna affinis*, *Anax parthenope*, *Coenagrion scitulum*) and steep declines of cold-adapted oligotrophic bog/heathland specialists (*Sympetrum danae*, *Pyrrhosoma nymphula*, *Leucorrhinia rubicunda*, *Aeshna juncea*).
+Exact Fisher/sandwich trend inference identifies **18 significantly increasing** warm-adapted expanders (*Aeshna isoceles*, *Coenagrion scitulum*, *Sympetrum meridionale*, *Lestes virens*, *Anax parthenope*, *Leucorrhinia caudalis*) and **23 significantly declining** taxa led by cold-adapted oligotrophic specialists (*Sympetrum danae*, *Leucorrhinia rubicunda*, *Sympetrum depressiusculum*, *Aeshna juncea*, *Pyrrhosoma nymphula*), with trend standard errors scaling properly with detection counts ($r(\text{SE}, 1/\sqrt{\text{detections}}) = 0.721$; e.g., rare *Somatochlora arctica* SE $= 0.049$ vs. ubiquitous *Orthetrum cancellatum* SE $= 0.015$). GH-marginalized extrapolation across **all 93,135 standing waterbodies in Flanders** over 15 years takes **43.4 s**, recovering the iconic Campine richness hotspot (mean 18.6 species in NE Flanders vs. 15.0 overall).
 
 ![Flanders Odonata 15-year occupancy trends and 93,135-waterbody richness maps](man/figures/fig4_flanders_trends_maps.png)
 
 ---
 
-## Highlight 2: Calibrated 95% Frequentist Coverage, Bias Removal & Automatic Rank Recovery
+## Highlight 2: Adversarial 95% Coverage Stress Tests & 100-Replicate Composite-Null Validation
 
-Across 20 Monte Carlo replicates (simulation benchmark `benchmarks/01_coverage_and_bias.R`), `autoJSDM` achieves nominal **95.3%** (standard JSDM sandwich), **95.6%** (occupancy slopes, Louis + site-clustered sandwich), and **93.6%** (detection slopes) frequentist 95% CI coverage—whereas naive presence-absence JSDMs collapse to **68.4%** coverage and fabricate spurious **+0.197** positive annual trends when volunteer survey effort grows over time. Under the null ($k = 0$), automatic Fisher rank selection selects **0.00/20** false spatial or observer factors; under signal ($k = 2$), it recovers mean rank **1.95** (spatial) and **2.00** (observer) with residual association correlation $r = 0.89$, while split-sample Universal Inference achieves **0.0% empirical null FWER** and **100% confirmation power**.
+Across 20 Monte Carlo replicates with active latent factors ($k_{\text{sp}}=2, k_{\text{obs}}=2$), persistent waterbody REs ($\sigma_w = 0.7$), spatial confounding (`0.6`), and Odonata-level low detection (`-1.8` logit, ~14%), `autoJSDM` achieves near-nominal 95% frequentist coverage across every regime (**97.6%** standard JSDM $k=2$ + confounding, **93.6%** occupancy + LVs + RE, **93.7%** + spatial confounding, **96.2%** + low detection, **93.6%** detection slopes, **95.0%** exact Fisher/sandwich trend slopes, and **94.2%** fourth-corner traits $G$)—versus **46.1%** for naive presence-absence JSDMs. Automatic rank selection yields **0.00/0.00** false factors under the null (even with $\sigma_w = 0.7$) and **2.00/2** exact spatial recovery under low detection ($r(\hat{R}_{\text{sp}}, R^*) = 0.888$). In a **100-replicate composite-null stress test** (`zero_env = TRUE` with active LVs, spatial confounding, and waterbody REs) on site-level splits, false-confirmation rates are **0/100 (0.0%)** under exact `val_refit` Universal Inference and **1/100 (1.0%)** under paired `train_refit` predictive validation (target $\le 5\%$).
 
-![autoJSDM frequentist coverage, bias removal, rank recovery, and universal inference benchmarks](man/figures/fig1_simulation_benchmarks.png)
+![autoJSDM adversarial frequentist coverage, bias removal, rank recovery, and composite-null validation benchmarks](man/figures/fig1_simulation_benchmarks.png)
 
 ---
 
@@ -62,8 +62,8 @@ remotes::install_github("tomwenseleers/autoJSDM", subdir = "autoJSDM")
 ```r
 library(autoJSDM)
 
-# Simulate a 120-site x 25-species community with traits, phylogeny, and 2 spatial latent factors
-sim <- sim_jsdm(n_sites = 120, n_species = 25, k_latent = 2, family = "binomial", seed = 1)
+sim <- sim_jsdm(n_sites = 120, n_species = 25, k_latent = 2,
+                spatial_cov_corr = 0.5, family = "binomial", seed = 1)
 
 fit <- jsdm(
   Y = sim$Y, X = sim$X, family = "binomial",   # also: "poisson", "nb", "gaussian", "gamma"
@@ -73,56 +73,44 @@ fit <- jsdm(
 print(fit)
 summary(fit)
 
-# Calibrated 95% frequentist confidence intervals (Huber-White sandwich)
+# Calibrated 95% frequentist CIs (spatial-Schur + Kass-Steffey + Huber-White sandwich)
 head(confint(fit, parm = "occupancy", level = 0.95))
 confint(fit, parm = "traits", level = 0.95)
-
-# Publication-ready ggplot2 visualisations
-plot(fit, type = "associations")
-plot(fit, type = "effects")
-plot(fit, type = "traits")
 ```
 
-### 2. Opportunistic Spatiotemporal Site-Occupancy JSDM + Universal Inference
+### 2. Opportunistic Spatiotemporal Site-Occupancy JSDM + Site-Split Validation
 
 ```r
 library(autoJSDM)
 
 sim <- sim_opportunistic_jsdm(
   n_sites = 120, n_years = 6, n_species = 20,
-  n_observers = 30, n_visits = 2400, k_latent = 2, k_obs = 2, seed = 42
+  n_observers = 30, n_visits = 2600,
+  k_latent = 2, k_obs = 2, site_re_sd = 0.7, seed = 42
 )
 
-# Hold out 25% of visits for exact finite-sample Universal Inference confirmation
-idx_tr <- sample.int(nrow(sim$Y), floor(0.75 * nrow(sim$Y)))
-idx_va <- setdiff(seq_len(nrow(sim$Y)), idx_tr)
-
-dat_tr <- prep_opportunistic_data(
-  sim$Y[idx_tr, ], site = sim$visit_meta$site[idx_tr], year = sim$visit_meta$year[idx_tr],
-  week = sim$visit_meta$week[idx_tr], observer = sim$visit_meta$observer[idx_tr],
-  X_occ = sim$X_occ, X_det = sim$X_det[idx_tr, , drop = FALSE],
-  traits = sim$traits, phylo = sim$phylo, coords = sim$coords,
-  n_sites = sim$n_sites, n_years = sim$n_years, n_weeks = 52, n_observers = sim$n_observers
-)
-dat_va <- prep_opportunistic_data(
-  sim$Y[idx_va, ], site = sim$visit_meta$site[idx_va], year = sim$visit_meta$year[idx_va],
-  week = sim$visit_meta$week[idx_va], observer = sim$visit_meta$observer[idx_va],
-  X_occ = sim$X_occ, X_det = sim$X_det[idx_va, , drop = FALSE],
-  coords = sim$coords, n_sites = sim$n_sites, n_years = sim$n_years,
-  n_weeks = 52, n_observers = sim$n_observers
+dat <- prep_opportunistic_data(
+  sim$Y, site = sim$visit_meta$site, year = sim$visit_meta$year,
+  week = sim$visit_meta$week, observer = sim$visit_meta$observer,
+  X_occ = sim$X_occ, X_det = sim$X_det,
+  traits = sim$traits, phylo = sim$phylo, coords = sim$coords
 )
 
-fit <- occ_jsdm(dat_tr, max_rank = 6, max_obs_rank = 4, ncores = 4)
+# Split strictly by independent sites/waterbodies (required for occupancy hypotheses)
+sp <- split_opportunistic_data(dat, frac_train = 0.75, by = "site", seed = 43)
+
+fit <- occ_jsdm(sp$train, site_re = TRUE, use_lbfgs = TRUE,
+                max_rank = 6, max_obs_rank = 6, ncores = 4)
 print(fit)
 
-# Exact finite-sample split-sample Universal Inference (FWER <= 0.05)
-validate_jsdm(fit, dat_va, alpha = 0.05, control = "FWER")
+# Site-split paired predictive validation (train_refit) & exact Universal Inference (refit)
+validate_jsdm(fit, sp$val, train_data = sp$train, null_mode = "train_refit", control = "FWER")
+validate_jsdm(fit, sp$val, null_mode = "refit", control = "FWER")
 
-# Out-of-sample species richness & 15-year change predictions
+# Calibrated trend CIs & GH-marginalized richness extrapolation
+head(confint(fit, parm = "trends"))
 rich <- predict_richness(fit, X_new = sim$X_occ, coords_new = sim$coords)
-plot(fit, type = "phenology")
-plot(fit, type = "observer")
-plot(fit, type = "trends")
+plot(fit, type = "phenology"); plot(fit, type = "trends")
 ```
 
 ---
@@ -136,7 +124,7 @@ plot(fit, type = "trends")
 | [**autoGRRR**](https://tomwenseleers.github.io/autoGRRR/) | Supervised GLM reduced-rank regression & generalised redundancy analysis | Fisher-calibrated automatic rank + Universal Inference |
 | [**autoSelect**](https://tomwenseleers.github.io/autoSelect/) | Best subset & group selection for GLMs, GLS, GEE, and GWAS | Penalised deviance + FWER/FDR & selective inference |
 | [**autoCluster**](https://tomwenseleers.github.io/autoCluster/) | Exponential-family mixture clustering, sparse Bregman X-e-means & admixture | Automatic $K$ selection + Universal & thinning inference |
-| [**autoJSDM**](https://tomwenseleers.github.io/autoJSDM/) | Standard & opportunistic spatiotemporal site-occupancy JSDMs | Automatic spatial/observer ranks + Louis/sandwich CIs & Universal Inference |
+| [**autoJSDM**](https://tomwenseleers.github.io/autoJSDM/) | Standard & opportunistic spatiotemporal site-occupancy JSDMs | GH waterbody REs + L-BFGS + Schur/Louis CIs & site-split validation |
 
 ## Acknowledgements
 

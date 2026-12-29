@@ -23,7 +23,7 @@
 
     <a class="navbar-brand me-2" href="index.html">autoJSDM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,12 +53,12 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="autojsdm--fast-generalised--opportunistic-joint-species-distribution-modelling">autoJSDM — Fast Generalised &amp; Opportunistic Joint Species Distribution Modelling<a class="anchor" aria-label="anchor" href="#autojsdm--fast-generalised--opportunistic-joint-species-distribution-modelling"></a>
 </h1></div>
-<p><strong>autoJSDM</strong> is a lean, multithreaded R/C++17 OpenMP package for frequentist penalised-likelihood <strong>Joint Species Distribution Modelling (JSDM)</strong> with <strong>automatic latent-dimension selection</strong> and <strong>calibrated frequentist inference</strong>. It unifies two major workflows under one fast computational engine:</p>
+<p><strong>autoJSDM</strong> (v0.2.0) is a lean, multithreaded R/C++17 OpenMP package for frequentist penalised-likelihood <strong>Joint Species Distribution Modelling (JSDM)</strong> with <strong>automatic latent-dimension selection</strong> and <strong>calibrated frequentist inference</strong>. It unifies two major workflows under one fast computational engine:</p>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Standard (perfect-detection) JSDMs (<code><a href="reference/jsdm.html">jsdm()</a></code>):</strong> Presence-absence (Bernoulli-logit), count (Poisson-log, Negative Binomial NB2-log), continuous (Gaussian), and positive (Gamma-log) metacommunities with native <code>NA</code> missing-value handling, environmental covariates, fourth-corner species traits, phylogenetic partial pooling (REML Pagel’s <span class="math inline">\rho</span>), and B-spline projected spatial GP latent factors.</li>
+<strong>Standard (perfect-detection) JSDMs (<code><a href="reference/jsdm.html">jsdm()</a></code>):</strong> Presence-absence (Bernoulli-logit), count (Poisson-log, Negative Binomial NB2-log), continuous (Gaussian), and positive (Gamma-log) metacommunities with native <code>NA</code> missing-value handling, environmental covariates, fourth-corner species traits, PQL de-shrunk REML phylogenetic meta-regression (Pagel’s <span class="math inline">\rho</span>), B-spline projected spatial GP latent factors, and spatial-confounding Schur-complement sandwich CIs.</li>
 <li>
-<strong>Opportunistic Spatiotemporal Site-Occupancy JSDMs (<code><a href="reference/jsdm.html">occ_jsdm()</a></code>):</strong> Designed for massive citizen-science checklist portals (GBIF, iNaturalist, eBird, Waarnemingen.be / Observation.org), jointly disentangling <strong>imperfect detection</strong>, <strong>cyclic seasonal phenology</strong>, <strong>observer-species reporting biases</strong>, <strong>environmental &amp; trait-phylogeny niches</strong>, <strong>smooth interannual trends</strong>, and <strong>spatial/spatiotemporal residual co-occurrence</strong>—in <strong>minutes on a laptop</strong> rather than <strong>days on an HPC cluster</strong>.</li>
+<strong>Opportunistic Spatiotemporal Site-Occupancy JSDMs (<code><a href="reference/jsdm.html">occ_jsdm()</a></code>):</strong> Built for massive citizen-science checklist portals (GBIF, iNaturalist, eBird, Waarnemingen.be / Observation.org), integrating out both site–year latent presence <span class="math inline">z_{u,j}</span> (analytically) and <strong>persistent species-specific waterbody random effects</strong> <span class="math inline">r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)</span> via <strong>exact 9-point Gauss–Hermite quadrature</strong>, optimised to tight convergence via <strong>compiled C++17 OpenMP L-BFGS</strong> with <strong>REML spatial smoothness</strong> estimation, cyclic seasonal phenology, observer–species detection axes, smooth interannual trends, and site-split validation.</li>
 </ol>
 <div class="section level2">
 <h2 id="why-autojsdm">Why autoJSDM?<a class="anchor" aria-label="anchor" href="#why-autojsdm"></a>
@@ -72,64 +72,63 @@
 </colgroup>
 <thead><tr>
 <th align="left">Capability</th>
-<th align="left">Bayesian HMC / Stan (e.g. Fajgenblat et al. 2025)</th>
+<th align="left">Bayesian HMC / Stan (Fajgenblat et al. 2025)</th>
 <th align="left">Naive Presence-Absence JSDM</th>
-<th align="left"><strong>autoJSDM (C++17 OpenMP)</strong></th>
+<th align="left"><strong>autoJSDM v0.2.0 (C++17 OpenMP)</strong></th>
 </tr></thead>
 <tbody>
 <tr>
 <td align="left"><strong>Flanders Odonata (112.6k visits × 50 spp × 15 yrs)</strong></td>
 <td align="left">
-<strong>7 days on 36 HPC cores</strong> (6,048 CPU-h)</td>
+<strong>7 days on 36 HPC cores</strong> (6,048 CPU-h; ~3 days warm-started laptop HMC)</td>
 <td align="left">Seconds (severely biased)</td>
 <td align="left">
-<strong>4.9 min on 4 threads</strong> (0.32 CPU-h; <strong>~18,600× less CPU</strong>)</td>
+<strong>8.2 min on 8 threads</strong> (1.09 CPU-h, fully converged, 14 sp + 17 obs + GH waterbody REs)</td>
 </tr>
 <tr>
 <td align="left"><strong>Extrapolation to all 93,135 Flanders waterbodies</strong></td>
 <td align="left">Post-hoc MCMC draws</td>
 <td align="left">Biased occupancy &amp; trends</td>
 <td align="left">
-<strong>11.5 s</strong> (69.9M site-year-species predictions)</td>
+<strong>43.4 s</strong> (69.9M GH-marginalized predictions)</td>
 </tr>
 <tr>
-<td align="left"><strong>Empirical 95% frequentist CI coverage</strong></td>
-<td align="left">Prior-dependent; not calibrated</td>
+<td align="left"><strong>Empirical 95% coverage (LVs + confounding + low det)</strong></td>
+<td align="left">Prior-dependent; not guaranteed</td>
 <td align="left">
-<strong>68.4%</strong> (severe under-coverage)</td>
+<strong>46.1%</strong> (severe under-coverage)</td>
 <td align="left">
-<strong>95.3%–95.6%</strong> (Louis + site-clustered sandwich)</td>
+<strong>93.6%–96.2%</strong> (GH + Louis + spatial-Schur + Kass–Steffey)</td>
 </tr>
 <tr>
-<td align="left"><strong>Interannual trend bias under rising survey effort</strong></td>
-<td align="left">Unbiased (at massive cost)</td>
+<td align="left"><strong>Trend slope 95% coverage (exact Fisher/sandwich)</strong></td>
+<td align="left">Posterior draws</td>
+<td align="left">Severely biased under effort boom</td>
 <td align="left">
-<strong>+0.197 logit/yr</strong> (spurious increases)</td>
-<td align="left">
-<strong>-0.004 logit/yr</strong> (virtually unbiased)</td>
+<strong>95.0%</strong> (exact joint <code>(Intercept, B_time)</code> covariance)</td>
 </tr>
 <tr>
 <td align="left"><strong>Latent factor dimension choice</strong></td>
-<td align="left">Fixed a priori (<code>N_dims</code>) or slow WAIC/LOO</td>
-<td align="left">Fixed a priori or slow CV</td>
+<td align="left">Fixed <em>a priori</em> (<code>10, 5, 5</code>)</td>
+<td align="left">Fixed <em>a priori</em> or slow CV</td>
 <td align="left">
-<strong>Automatic</strong> Fisher-calibrated rank (<code>prediction</code>/<code>support</code>/<code>bic</code>)</td>
+<strong>Automatic</strong> REML-edf Fisher-calibrated rank (stopped naturally at <code>14</code> &amp; <code>17</code>)</td>
 </tr>
 <tr>
-<td align="left"><strong>Finite-sample post-selection validation</strong></td>
+<td align="left"><strong>Site-split out-of-sample &amp; Universal Inference</strong></td>
 <td align="left">Posterior predictive checks only</td>
 <td align="left">None</td>
 <td align="left">
-<strong>Exact Universal Inference</strong> (<code><a href="reference/validate_jsdm.html">validate_jsdm()</a></code>, FWER &amp; e-BH FDR)</td>
+<strong>Site-split <code><a href="reference/validate_jsdm.html">validate_jsdm()</a></code></strong> (0/100 <code>val_refit</code> &amp; 1/100 <code>train_refit</code> null FP)</td>
 </tr>
 </tbody>
 </table>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="highlight-1-flanders-odonata-citizen-science-metacommunity-112576-visits-93135-waterbodies">Highlight 1: Flanders Odonata Citizen-Science Metacommunity (112,576 Visits, 93,135 Waterbodies)<a class="anchor" aria-label="anchor" href="#highlight-1-flanders-odonata-citizen-science-metacommunity-112576-visits-93135-waterbodies"></a>
+<h2 id="highlight-1-converged-flanders-odonata-case-study-112576-checklists-93135-waterbodies">Highlight 1: Converged Flanders Odonata Case Study (112,576 Checklists, 93,135 Waterbodies)<a class="anchor" aria-label="anchor" href="#highlight-1-converged-flanders-odonata-case-study-112576-checklists-93135-waterbodies"></a>
 </h2>
-<p>Applied to the public Flanders dragonfly &amp; damselfly checklist archive from Fajgenblat et al. (2025, <em>Ecology Letters</em>, 467,126 sightings filtered to 112,576 checklists across 6,092 standing waterbodies, 50 species, 15 years [2009–2023], and 441 observers), <code><a href="reference/jsdm.html">occ_jsdm()</a></code> fits the full spatiotemporal site-occupancy JSDM in <strong>292.0 s</strong> (4 OpenMP threads), automatically selecting <strong>10 spatial GP latent factors</strong> (93.5% spatial signal) and <strong>5 observer detection factors</strong>, and confirming all <strong>18/18 model blocks &amp; latent axes</strong> on held-out 20% validation visits at exact finite-sample <span class="math inline">\text{FWER} \le 0.05</span>.</p>
+<p>Applied to the publicly released <strong>desensitized</strong> Flanders dragonfly &amp; damselfly checklist archive from Fajgenblat et al. (2025, <em>Ecology Letters</em>; week-aggregated <code>linked_sightings_desensitized.csv</code>, 467,126 sightings filtered identically to 112,576 checklists across 6,092 standing waterbodies, 50 species, 15 years [2009–2023], and 441 observers), <code><a href="reference/jsdm.html">occ_jsdm()</a></code> converges cleanly in <strong>490.1 s (8.2 min on 8 laptop threads; 1.09 CPU-hours)</strong> (<code>342</code> L-BFGS iterations, <code>final delta_ll = 0.12</code>, exact marginalized log-likelihood <code>-588,147.2</code>), automatically stopping without hitting rank caps at <strong>14 REML spatial GP axes</strong> (14×14 ~20 km grid, <span class="math inline">\lambda_{\text{sp}} \in [0.038, 0.302]</span>, <span class="math inline">\text{edf} \in [20.6, 52.3]</span>) and <strong>17 observer detection axes</strong>, with substantial persistent waterbody heterogeneity (median <span class="math inline">\hat{\sigma}_w = 2.24</span>, mean spatial signal <span class="math inline">= 39.7\%</span>) and REML phylogenetic signal <span class="math inline">\hat{\rho}_{\text{occ}} = 10.8\%</span> (closely matching the 11.3% posterior median in Fajgenblat et al. 2025). On an <strong>80/20 site-level split</strong> (1,219 completely disjoint validation waterbodies), paired predictive validation (<code>null_mode = "train_refit"</code>) confirms all <strong>5/5 model blocks</strong> simultaneously at <code>FWER &lt;= 0.05</code> (with exact composite-null <code>val_refit</code> Universal Inference also confirming phenology and observer factors).</p>
 <div class="section level3">
 <h3 id="disentangling-seasonal-phenology--observer-skill--preference-bias">Disentangling Seasonal Phenology &amp; Observer Skill / Preference Bias<a class="anchor" aria-label="anchor" href="#disentangling-seasonal-phenology--observer-skill--preference-bias"></a>
 </h3>
@@ -140,15 +139,15 @@
 <div class="section level3">
 <h3 id="environmental-associations-fourth-corner-traits--residual-co-occurrence">Environmental Associations, Fourth-Corner Traits &amp; Residual Co-Occurrence<a class="anchor" aria-label="anchor" href="#environmental-associations-fourth-corner-traits--residual-co-occurrence"></a>
 </h3>
-<p><code>autoJSDM</code> recovers 213/600 significant environmental associations (95% Louis + site-clustered sandwich CIs), 19 significant fourth-corner trait–environment interactions (e.g., warm-adapted thermal index STI positively linked to coastal habitats <span class="math inline">+1.02</span>, <span class="math inline">p = 8.1 \times 10^{-6}</span>, and brownfields <span class="math inline">+0.66</span>, <span class="math inline">p = 0.011</span>; nutrient preference positively linked to alluvial forests <span class="math inline">+0.70</span> and negatively to oligotrophic coastal habitats <span class="math inline">-0.77</span>; permanent-pond specialists positively linked to pond area <span class="math inline">+0.37</span>, <span class="math inline">p = 3.6 \times 10^{-5}</span>), and crisp ecological guild structure in residual co-occurrence.</p>
+<p>With exact GH waterbody marginalization, spatial-confounding Schur complements, and unbiased REML meta-regression, <code>autoJSDM</code> identifies <strong>179/600</strong> significant species–environment associations and <strong>11 robust fourth-corner trait–environment interactions</strong> (e.g., permanent-pond preference positively linked to waterbody area <span class="math inline">+0.644, p = 4.6 \times 10^{-4}</span> and wetlands <span class="math inline">+0.567</span>, and negatively linked to temporary deciduous-forest pools <span class="math inline">-0.475</span> and heathland pools <span class="math inline">-0.486</span>; nutrient level positively linked to wetlands <span class="math inline">+1.171, p = 0.0019</span> and alluvial forests <span class="math inline">+1.004, p = 0.0081</span>; Species Thermal Index positively linked to warm brownfields <span class="math inline">+0.827, p = 0.050</span>). Across the 14 spatial GP axes, residual co-occurrence sharply resolves the bog/heathland specialist guild (<em>Coenagrion hastulatum</em>, <em>Somatochlora arctica</em>, <em>Leucorrhinia dubia</em>, <em>L. rubicunda</em>, <em>Aeshna juncea</em>, <em>Sympetrum danae</em>), early-successional pioneers, and large eutrophic waterbody guilds.</p>
 <div class="float">
 <img src="reference/figures/fig3_flanders_community.png" alt="Flanders Odonata environmental associations and residual co-occurrence matrix"><div class="figcaption">Flanders Odonata environmental associations and residual co-occurrence matrix</div>
 </div>
 </div>
 <div class="section level3">
-<h3 id="id_15-year-occupancy-trajectories--93135-waterbody-richness-maps-115-s">15-Year Occupancy Trajectories &amp; 93,135-Waterbody Richness Maps (11.5 s)<a class="anchor" aria-label="anchor" href="#id_15-year-occupancy-trajectories--93135-waterbody-richness-maps-115-s"></a>
+<h3 id="id_15-year-occupancy-trajectories--93135-waterbody-richness-maps-434-s">15-Year Occupancy Trajectories &amp; 93,135-Waterbody Richness Maps (43.4 s)<a class="anchor" aria-label="anchor" href="#id_15-year-occupancy-trajectories--93135-waterbody-richness-maps-434-s"></a>
 </h3>
-<p>Extrapolating the fitted occupancy model across <strong>all 93,135 standing waterbodies in Flanders</strong> over all 15 years takes <strong>11.5 seconds</strong>, clearly recovering the iconic high-richness Campine hotspot (northeastern Flanders, &gt;22 species) alongside warm-adapted Mediterranean range expansions (<em>Leucorrhinia caudalis</em>, <em>Sympetrum meridionale</em>, <em>Aeshna affinis</em>, <em>Anax parthenope</em>, <em>Coenagrion scitulum</em>) and steep declines of cold-adapted oligotrophic bog/heathland specialists (<em>Sympetrum danae</em>, <em>Pyrrhosoma nymphula</em>, <em>Leucorrhinia rubicunda</em>, <em>Aeshna juncea</em>).</p>
+<p>Exact Fisher/sandwich trend inference identifies <strong>18 significantly increasing</strong> warm-adapted expanders (<em>Aeshna isoceles</em>, <em>Coenagrion scitulum</em>, <em>Sympetrum meridionale</em>, <em>Lestes virens</em>, <em>Anax parthenope</em>, <em>Leucorrhinia caudalis</em>) and <strong>23 significantly declining</strong> taxa led by cold-adapted oligotrophic specialists (<em>Sympetrum danae</em>, <em>Leucorrhinia rubicunda</em>, <em>Sympetrum depressiusculum</em>, <em>Aeshna juncea</em>, <em>Pyrrhosoma nymphula</em>), with trend standard errors scaling properly with detection counts (<span class="math inline">r(\text{SE}, 1/\sqrt{\text{detections}}) = 0.721</span>; e.g., rare <em>Somatochlora arctica</em> SE <span class="math inline">= 0.049</span> vs. ubiquitous <em>Orthetrum cancellatum</em> SE <span class="math inline">= 0.015</span>). GH-marginalized extrapolation across <strong>all 93,135 standing waterbodies in Flanders</strong> over 15 years takes <strong>43.4 s</strong>, recovering the iconic Campine richness hotspot (mean 18.6 species in NE Flanders vs. 15.0 overall).</p>
 <div class="float">
 <img src="reference/figures/fig4_flanders_trends_maps.png" alt="Flanders Odonata 15-year occupancy trends and 93,135-waterbody richness maps"><div class="figcaption">Flanders Odonata 15-year occupancy trends and 93,135-waterbody richness maps</div>
 </div>
@@ -156,11 +155,11 @@
 </div>
 </div>
 <div class="section level2">
-<h2 id="highlight-2-calibrated-95-frequentist-coverage-bias-removal--automatic-rank-recovery">Highlight 2: Calibrated 95% Frequentist Coverage, Bias Removal &amp; Automatic Rank Recovery<a class="anchor" aria-label="anchor" href="#highlight-2-calibrated-95-frequentist-coverage-bias-removal--automatic-rank-recovery"></a>
+<h2 id="highlight-2-adversarial-95-coverage-stress-tests--100-replicate-composite-null-validation">Highlight 2: Adversarial 95% Coverage Stress Tests &amp; 100-Replicate Composite-Null Validation<a class="anchor" aria-label="anchor" href="#highlight-2-adversarial-95-coverage-stress-tests--100-replicate-composite-null-validation"></a>
 </h2>
-<p>Across 20 Monte Carlo replicates (simulation benchmark <code>benchmarks/01_coverage_and_bias.R</code>), <code>autoJSDM</code> achieves nominal <strong>95.3%</strong> (standard JSDM sandwich), <strong>95.6%</strong> (occupancy slopes, Louis + site-clustered sandwich), and <strong>93.6%</strong> (detection slopes) frequentist 95% CI coverage—whereas naive presence-absence JSDMs collapse to <strong>68.4%</strong> coverage and fabricate spurious <strong>+0.197</strong> positive annual trends when volunteer survey effort grows over time. Under the null (<span class="math inline">k = 0</span>), automatic Fisher rank selection selects <strong>0.00/20</strong> false spatial or observer factors; under signal (<span class="math inline">k = 2</span>), it recovers mean rank <strong>1.95</strong> (spatial) and <strong>2.00</strong> (observer) with residual association correlation <span class="math inline">r = 0.89</span>, while split-sample Universal Inference achieves <strong>0.0% empirical null FWER</strong> and <strong>100% confirmation power</strong>.</p>
+<p>Across 20 Monte Carlo replicates with active latent factors (<span class="math inline">k_{\text{sp}}=2, k_{\text{obs}}=2</span>), persistent waterbody REs (<span class="math inline">\sigma_w = 0.7</span>), spatial confounding (<code>0.6</code>), and Odonata-level low detection (<code>-1.8</code> logit, ~14%), <code>autoJSDM</code> achieves near-nominal 95% frequentist coverage across every regime (<strong>97.6%</strong> standard JSDM <span class="math inline">k=2</span> + confounding, <strong>93.6%</strong> occupancy + LVs + RE, <strong>93.7%</strong> + spatial confounding, <strong>96.2%</strong> + low detection, <strong>93.6%</strong> detection slopes, <strong>95.0%</strong> exact Fisher/sandwich trend slopes, and <strong>94.2%</strong> fourth-corner traits <span class="math inline">G</span>)—versus <strong>46.1%</strong> for naive presence-absence JSDMs. Automatic rank selection yields <strong>0.00/0.00</strong> false factors under the null (even with <span class="math inline">\sigma_w = 0.7</span>) and <strong>2.00/2</strong> exact spatial recovery under low detection (<span class="math inline">r(\hat{R}_{\text{sp}}, R^*) = 0.888</span>). In a <strong>100-replicate composite-null stress test</strong> (<code>zero_env = TRUE</code> with active LVs, spatial confounding, and waterbody REs) on site-level splits, false-confirmation rates are <strong>0/100 (0.0%)</strong> under exact <code>val_refit</code> Universal Inference and <strong>1/100 (1.0%)</strong> under paired <code>train_refit</code> predictive validation (target <span class="math inline">\le 5\%</span>).</p>
 <div class="float">
-<img src="reference/figures/fig1_simulation_benchmarks.png" alt="autoJSDM frequentist coverage, bias removal, rank recovery, and universal inference benchmarks"><div class="figcaption">autoJSDM frequentist coverage, bias removal, rank recovery, and universal inference benchmarks</div>
+<img src="reference/figures/fig1_simulation_benchmarks.png" alt="autoJSDM adversarial frequentist coverage, bias removal, rank recovery, and composite-null validation benchmarks"><div class="figcaption">autoJSDM adversarial frequentist coverage, bias removal, rank recovery, and composite-null validation benchmarks</div>
 </div>
 <hr>
 </div>
@@ -180,8 +179,8 @@
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoJSDM/">autoJSDM</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Simulate a 120-site x 25-species community with traits, phylogeny, and 2 spatial latent factors</span></span>
-<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sim_jsdm.html">sim_jsdm</a></span><span class="op">(</span>n_sites <span class="op">=</span> <span class="fl">120</span>, n_species <span class="op">=</span> <span class="fl">25</span>, k_latent <span class="op">=</span> <span class="fl">2</span>, family <span class="op">=</span> <span class="st">"binomial"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sim_jsdm.html">sim_jsdm</a></span><span class="op">(</span>n_sites <span class="op">=</span> <span class="fl">120</span>, n_species <span class="op">=</span> <span class="fl">25</span>, k_latent <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>                spatial_cov_corr <span class="op">=</span> <span class="fl">0.5</span>, family <span class="op">=</span> <span class="st">"binomial"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/jsdm.html">jsdm</a></span><span class="op">(</span></span>
 <span>  Y <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>, family <span class="op">=</span> <span class="st">"binomial"</span>,   <span class="co"># also: "poisson", "nb", "gaussian", "gamma"</span></span>
@@ -191,56 +190,44 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Calibrated 95% frequentist confidence intervals (Huber-White sandwich)</span></span>
+<span><span class="co"># Calibrated 95% frequentist CIs (spatial-Schur + Kass-Steffey + Huber-White sandwich)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"occupancy"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"traits"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Publication-ready ggplot2 visualisations</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"associations"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"traits"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"traits"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="id_2-opportunistic-spatiotemporal-site-occupancy-jsdm--universal-inference">2. Opportunistic Spatiotemporal Site-Occupancy JSDM + Universal Inference<a class="anchor" aria-label="anchor" href="#id_2-opportunistic-spatiotemporal-site-occupancy-jsdm--universal-inference"></a>
+<h3 id="id_2-opportunistic-spatiotemporal-site-occupancy-jsdm--site-split-validation">2. Opportunistic Spatiotemporal Site-Occupancy JSDM + Site-Split Validation<a class="anchor" aria-label="anchor" href="#id_2-opportunistic-spatiotemporal-site-occupancy-jsdm--site-split-validation"></a>
 </h3>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoJSDM/">autoJSDM</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sim_jsdm.html">sim_opportunistic_jsdm</a></span><span class="op">(</span></span>
 <span>  n_sites <span class="op">=</span> <span class="fl">120</span>, n_years <span class="op">=</span> <span class="fl">6</span>, n_species <span class="op">=</span> <span class="fl">20</span>,</span>
-<span>  n_observers <span class="op">=</span> <span class="fl">30</span>, n_visits <span class="op">=</span> <span class="fl">2400</span>, k_latent <span class="op">=</span> <span class="fl">2</span>, k_obs <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">42</span></span>
+<span>  n_observers <span class="op">=</span> <span class="fl">30</span>, n_visits <span class="op">=</span> <span class="fl">2600</span>,</span>
+<span>  k_latent <span class="op">=</span> <span class="fl">2</span>, k_obs <span class="op">=</span> <span class="fl">2</span>, site_re_sd <span class="op">=</span> <span class="fl">0.7</span>, seed <span class="op">=</span> <span class="fl">42</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Hold out 25% of visits for exact finite-sample Universal Inference confirmation</span></span>
-<span><span class="va">idx_tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="fl">0.75</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">idx_va</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">)</span>, <span class="va">idx_tr</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">dat_tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/prep_opportunistic_data.html">prep_opportunistic_data</a></span><span class="op">(</span></span>
-<span>  <span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="va">idx_tr</span>, <span class="op">]</span>, site <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">site</span><span class="op">[</span><span class="va">idx_tr</span><span class="op">]</span>, year <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">year</span><span class="op">[</span><span class="va">idx_tr</span><span class="op">]</span>,</span>
-<span>  week <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">week</span><span class="op">[</span><span class="va">idx_tr</span><span class="op">]</span>, observer <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">observer</span><span class="op">[</span><span class="va">idx_tr</span><span class="op">]</span>,</span>
-<span>  X_occ <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X_occ</span>, X_det <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X_det</span><span class="op">[</span><span class="va">idx_tr</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
-<span>  traits <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">traits</span>, phylo <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">phylo</span>, coords <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">coords</span>,</span>
-<span>  n_sites <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">n_sites</span>, n_years <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">n_years</span>, n_weeks <span class="op">=</span> <span class="fl">52</span>, n_observers <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">n_observers</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">dat_va</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/prep_opportunistic_data.html">prep_opportunistic_data</a></span><span class="op">(</span></span>
-<span>  <span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="va">idx_va</span>, <span class="op">]</span>, site <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">site</span><span class="op">[</span><span class="va">idx_va</span><span class="op">]</span>, year <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">year</span><span class="op">[</span><span class="va">idx_va</span><span class="op">]</span>,</span>
-<span>  week <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">week</span><span class="op">[</span><span class="va">idx_va</span><span class="op">]</span>, observer <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">observer</span><span class="op">[</span><span class="va">idx_va</span><span class="op">]</span>,</span>
-<span>  X_occ <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X_occ</span>, X_det <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X_det</span><span class="op">[</span><span class="va">idx_va</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
-<span>  coords <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">coords</span>, n_sites <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">n_sites</span>, n_years <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">n_years</span>,</span>
-<span>  n_weeks <span class="op">=</span> <span class="fl">52</span>, n_observers <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">n_observers</span></span>
+<span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/prep_opportunistic_data.html">prep_opportunistic_data</a></span><span class="op">(</span></span>
+<span>  <span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, site <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">site</span>, year <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">year</span>,</span>
+<span>  week <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">week</span>, observer <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">observer</span>,</span>
+<span>  X_occ <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X_occ</span>, X_det <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X_det</span>,</span>
+<span>  traits <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">traits</span>, phylo <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">phylo</span>, coords <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">coords</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/jsdm.html">occ_jsdm</a></span><span class="op">(</span><span class="va">dat_tr</span>, max_rank <span class="op">=</span> <span class="fl">6</span>, max_obs_rank <span class="op">=</span> <span class="fl">4</span>, ncores <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="co"># Split strictly by independent sites/waterbodies (required for occupancy hypotheses)</span></span>
+<span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/split_opportunistic_data.html">split_opportunistic_data</a></span><span class="op">(</span><span class="va">dat</span>, frac_train <span class="op">=</span> <span class="fl">0.75</span>, by <span class="op">=</span> <span class="st">"site"</span>, seed <span class="op">=</span> <span class="fl">43</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/jsdm.html">occ_jsdm</a></span><span class="op">(</span><span class="va">sp</span><span class="op">$</span><span class="va">train</span>, site_re <span class="op">=</span> <span class="cn">TRUE</span>, use_lbfgs <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>                max_rank <span class="op">=</span> <span class="fl">6</span>, max_obs_rank <span class="op">=</span> <span class="fl">6</span>, ncores <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Exact finite-sample split-sample Universal Inference (FWER &lt;= 0.05)</span></span>
-<span><span class="fu"><a href="reference/validate_jsdm.html">validate_jsdm</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">dat_va</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span>
+<span><span class="co"># Site-split paired predictive validation (train_refit) &amp; exact Universal Inference (refit)</span></span>
+<span><span class="fu"><a href="reference/validate_jsdm.html">validate_jsdm</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">sp</span><span class="op">$</span><span class="va">val</span>, train_data <span class="op">=</span> <span class="va">sp</span><span class="op">$</span><span class="va">train</span>, null_mode <span class="op">=</span> <span class="st">"train_refit"</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/validate_jsdm.html">validate_jsdm</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">sp</span><span class="op">$</span><span class="va">val</span>, null_mode <span class="op">=</span> <span class="st">"refit"</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Out-of-sample species richness &amp; 15-year change predictions</span></span>
+<span><span class="co"># Calibrated trend CIs &amp; GH-marginalized richness extrapolation</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"trends"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">rich</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/jsdm_predictions.html">predict_richness</a></span><span class="op">(</span><span class="va">fit</span>, X_new <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X_occ</span>, coords_new <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">coords</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"phenology"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"observer"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"trends"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"phenology"</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"trends"</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 </div>
@@ -287,7 +274,7 @@
 <tr>
 <td align="left"><a href="https://tomwenseleers.github.io/autoJSDM/"><strong>autoJSDM</strong></a></td>
 <td align="left">Standard &amp; opportunistic spatiotemporal site-occupancy JSDMs</td>
-<td align="left">Automatic spatial/observer ranks + Louis/sandwich CIs &amp; Universal Inference</td>
+<td align="left">GH waterbody REs + L-BFGS + Schur/Louis CIs &amp; site-split validation</td>
 </tr>
 </tbody>
 </table>

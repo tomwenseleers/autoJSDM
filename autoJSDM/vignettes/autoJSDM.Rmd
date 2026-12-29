@@ -78,39 +78,31 @@ sim_o <- sim_opportunistic_jsdm(
   k_latent = 2, k_obs = 2, mean_det_logit = -0.6, seed = 201
 )
 
-# Split visits 75/25 for exact finite-sample Universal Inference validation
-set.seed(202)
-idx_tr <- sample.int(nrow(sim_o$Y), floor(0.75 * nrow(sim_o$Y)))
-idx_va <- setdiff(seq_len(nrow(sim_o$Y)), idx_tr)
-
-dat_tr <- prep_opportunistic_data(
-  sim_o$Y[idx_tr, ],
-  site = sim_o$visit_meta$site[idx_tr], year = sim_o$visit_meta$year[idx_tr],
-  week = sim_o$visit_meta$week[idx_tr], observer = sim_o$visit_meta$observer[idx_tr],
-  X_occ = sim_o$X_occ, X_det = sim_o$X_det[idx_tr, , drop = FALSE],
+# Prepare data and split by independent sites (75/25) for exact site-split validation
+dat_all <- prep_opportunistic_data(
+  sim_o$Y,
+  site = sim_o$visit_meta$site, year = sim_o$visit_meta$year,
+  week = sim_o$visit_meta$week, observer = sim_o$visit_meta$observer,
+  X_occ = sim_o$X_occ, X_det = sim_o$X_det,
   traits = sim_o$traits, phylo = sim_o$phylo, coords = sim_o$coords,
   n_sites = sim_o$n_sites, n_years = sim_o$n_years,
   n_weeks = sim_o$n_weeks, n_observers = sim_o$n_observers
 )
-dat_va <- prep_opportunistic_data(
-  sim_o$Y[idx_va, ],
-  site = sim_o$visit_meta$site[idx_va], year = sim_o$visit_meta$year[idx_va],
-  week = sim_o$visit_meta$week[idx_va], observer = sim_o$visit_meta$observer[idx_va],
-  X_occ = sim_o$X_occ, X_det = sim_o$X_det[idx_va, , drop = FALSE],
-  coords = sim_o$coords, n_sites = sim_o$n_sites, n_years = sim_o$n_years,
-  n_weeks = sim_o$n_weeks, n_observers = sim_o$n_observers
-)
+sp <- split_opportunistic_data(dat_all, frac_train = 0.75, by = "site", seed = 202)
 
-fit_o <- occ_jsdm(dat_tr, max_rank = 4, max_obs_rank = 4, max_em = 24, ncores = 2)
+fit_o <- occ_jsdm(sp$train, max_rank = 4, max_obs_rank = 4,
+                  site_re = TRUE, use_lbfgs = TRUE, max_lbfgs = 100,
+                  n_outer_reml = 2, ncores = 2)
 print(fit_o)
 ```
 
-### Exact Finite-Sample Split-Sample Universal Inference
+### Site-Split Out-of-Sample & Universal Inference Validation
 
-`validate_jsdm()` evaluates exact likelihood-ratio e-values directly on the held-out validation visits' marginalized occupancy likelihood, guaranteeing finite-sample FWER (weighted Bonferroni) or FDR (weighted e-BH) control without asymptotic approximations:
+`validate_jsdm()` evaluates held-out marginalized occupancy log-likelihoods on independent sites (`by = "site"`), supporting both paired site-clustered predictive validation (`null_mode = "train_refit"`) and exact finite-sample composite-null Universal Inference (`null_mode = "refit"`, Wasserman et al., 2020):
 
 ```{r occ-ui}
-validate_jsdm(fit_o, dat_va, alpha = 0.05, control = "FWER")
+validate_jsdm(fit_o, sp$val, train_data = sp$train,
+              alpha = 0.05, control = "FWER", null_mode = "train_refit")
 ```
 
 ### Predictions & Diagnostics

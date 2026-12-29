@@ -162,6 +162,164 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// occ_gh_eval_cpp
+Rcpp::List occ_gh_eval_cpp(Rcpp::IntegerMatrix any_seen, Rcpp::NumericMatrix Y, Rcpp::IntegerVector start_v, Rcpp::IntegerVector end_v, Rcpp::IntegerVector unit_site, int N_sites, Rcpp::NumericMatrix eta_occ, Rcpp::NumericMatrix eta_det, Rcpp::NumericVector sigma_w, int ncores);
+RcppExport SEXP _autoJSDM_occ_gh_eval_cpp(SEXP any_seenSEXP, SEXP YSEXP, SEXP start_vSEXP, SEXP end_vSEXP, SEXP unit_siteSEXP, SEXP N_sitesSEXP, SEXP eta_occSEXP, SEXP eta_detSEXP, SEXP sigma_wSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type any_seen(any_seenSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type start_v(start_vSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type end_v(end_vSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type unit_site(unit_siteSEXP);
+    Rcpp::traits::input_parameter< int >::type N_sites(N_sitesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type eta_occ(eta_occSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type eta_det(eta_detSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type sigma_w(sigma_wSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(occ_gh_eval_cpp(any_seen, Y, start_v, end_v, unit_site, N_sites, eta_occ, eta_det, sigma_w, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// occ_lbfgs_cpp
+Rcpp::List occ_lbfgs_cpp(Rcpp::IntegerMatrix any_seen, Rcpp::NumericMatrix Y, Rcpp::IntegerVector start_v, Rcpp::IntegerVector end_v, Rcpp::IntegerVector unit_site, Rcpp::IntegerVector unit_year, Rcpp::IntegerVector visit_week, Rcpp::IntegerVector visit_obs, int N_sites, int N_years, int N_weeks, int N_obs, Rcpp::NumericMatrix X_occ_site, Rcpp::NumericMatrix B_time_yr, Rcpp::NumericMatrix X_det, Rcpp::NumericMatrix B_phen_wk, Rcpp::NumericMatrix B_sp_site, Rcpp::NumericMatrix B_st_u, Rcpp::NumericMatrix B_occ0, Rcpp::NumericMatrix B_time0, Rcpp::NumericMatrix B_det0, Rcpp::NumericMatrix B_phen0, Rcpp::NumericVector log_sigma_w0, Rcpp::NumericMatrix A_sp0, Rcpp::NumericMatrix V_sp0, Rcpp::NumericMatrix A_st0, Rcpp::NumericMatrix V_st0, Rcpp::NumericMatrix U_obs0, Rcpp::NumericMatrix V_obs0, Rcpp::NumericMatrix pm_occ, Rcpp::NumericMatrix pp_occ, Rcpp::NumericMatrix pm_det, Rcpp::NumericMatrix pp_det, Rcpp::NumericMatrix S_time, Rcpp::NumericVector lam_time, Rcpp::NumericMatrix S_phen, Rcpp::NumericVector lam_phen, Rcpp::NumericVector phen_overall, Rcpp::NumericMatrix S_sp, Rcpp::NumericVector lam_sp, Rcpp::NumericVector pen_v_sp, Rcpp::NumericMatrix S_st, Rcpp::NumericVector lam_st, Rcpp::NumericVector pen_v_st, Rcpp::NumericVector pen_u_obs, Rcpp::NumericVector pen_v_obs, bool use_site_re, double sw_prior_prec, bool fix_env_slopes, int max_iter, int m_hist, double rel_tol, double grad_tol, int ncores, bool fix_det);
+RcppExport SEXP _autoJSDM_occ_lbfgs_cpp(SEXP any_seenSEXP, SEXP YSEXP, SEXP start_vSEXP, SEXP end_vSEXP, SEXP unit_siteSEXP, SEXP unit_yearSEXP, SEXP visit_weekSEXP, SEXP visit_obsSEXP, SEXP N_sitesSEXP, SEXP N_yearsSEXP, SEXP N_weeksSEXP, SEXP N_obsSEXP, SEXP X_occ_siteSEXP, SEXP B_time_yrSEXP, SEXP X_detSEXP, SEXP B_phen_wkSEXP, SEXP B_sp_siteSEXP, SEXP B_st_uSEXP, SEXP B_occ0SEXP, SEXP B_time0SEXP, SEXP B_det0SEXP, SEXP B_phen0SEXP, SEXP log_sigma_w0SEXP, SEXP A_sp0SEXP, SEXP V_sp0SEXP, SEXP A_st0SEXP, SEXP V_st0SEXP, SEXP U_obs0SEXP, SEXP V_obs0SEXP, SEXP pm_occSEXP, SEXP pp_occSEXP, SEXP pm_detSEXP, SEXP pp_detSEXP, SEXP S_timeSEXP, SEXP lam_timeSEXP, SEXP S_phenSEXP, SEXP lam_phenSEXP, SEXP phen_overallSEXP, SEXP S_spSEXP, SEXP lam_spSEXP, SEXP pen_v_spSEXP, SEXP S_stSEXP, SEXP lam_stSEXP, SEXP pen_v_stSEXP, SEXP pen_u_obsSEXP, SEXP pen_v_obsSEXP, SEXP use_site_reSEXP, SEXP sw_prior_precSEXP, SEXP fix_env_slopesSEXP, SEXP max_iterSEXP, SEXP m_histSEXP, SEXP rel_tolSEXP, SEXP grad_tolSEXP, SEXP ncoresSEXP, SEXP fix_detSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type any_seen(any_seenSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type start_v(start_vSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type end_v(end_vSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type unit_site(unit_siteSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type unit_year(unit_yearSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type visit_week(visit_weekSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type visit_obs(visit_obsSEXP);
+    Rcpp::traits::input_parameter< int >::type N_sites(N_sitesSEXP);
+    Rcpp::traits::input_parameter< int >::type N_years(N_yearsSEXP);
+    Rcpp::traits::input_parameter< int >::type N_weeks(N_weeksSEXP);
+    Rcpp::traits::input_parameter< int >::type N_obs(N_obsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X_occ_site(X_occ_siteSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_time_yr(B_time_yrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X_det(X_detSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_phen_wk(B_phen_wkSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_sp_site(B_sp_siteSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_st_u(B_st_uSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_occ0(B_occ0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_time0(B_time0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_det0(B_det0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_phen0(B_phen0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type log_sigma_w0(log_sigma_w0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type A_sp0(A_sp0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type V_sp0(V_sp0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type A_st0(A_st0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type V_st0(V_st0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type U_obs0(U_obs0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type V_obs0(V_obs0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type pm_occ(pm_occSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type pp_occ(pp_occSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type pm_det(pm_detSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type pp_det(pp_detSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S_time(S_timeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_time(lam_timeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S_phen(S_phenSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_phen(lam_phenSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type phen_overall(phen_overallSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S_sp(S_spSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_sp(lam_spSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type pen_v_sp(pen_v_spSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S_st(S_stSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_st(lam_stSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type pen_v_st(pen_v_stSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type pen_u_obs(pen_u_obsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type pen_v_obs(pen_v_obsSEXP);
+    Rcpp::traits::input_parameter< bool >::type use_site_re(use_site_reSEXP);
+    Rcpp::traits::input_parameter< double >::type sw_prior_prec(sw_prior_precSEXP);
+    Rcpp::traits::input_parameter< bool >::type fix_env_slopes(fix_env_slopesSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< int >::type m_hist(m_histSEXP);
+    Rcpp::traits::input_parameter< double >::type rel_tol(rel_tolSEXP);
+    Rcpp::traits::input_parameter< double >::type grad_tol(grad_tolSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    Rcpp::traits::input_parameter< bool >::type fix_det(fix_detSEXP);
+    rcpp_result_gen = Rcpp::wrap(occ_lbfgs_cpp(any_seen, Y, start_v, end_v, unit_site, unit_year, visit_week, visit_obs, N_sites, N_years, N_weeks, N_obs, X_occ_site, B_time_yr, X_det, B_phen_wk, B_sp_site, B_st_u, B_occ0, B_time0, B_det0, B_phen0, log_sigma_w0, A_sp0, V_sp0, A_st0, V_st0, U_obs0, V_obs0, pm_occ, pp_occ, pm_det, pp_det, S_time, lam_time, S_phen, lam_phen, phen_overall, S_sp, lam_sp, pen_v_sp, S_st, lam_st, pen_v_st, pen_u_obs, pen_v_obs, use_site_re, sw_prior_prec, fix_env_slopes, max_iter, m_hist, rel_tol, grad_tol, ncores, fix_det));
+    return rcpp_result_gen;
+END_RCPP
+}
+// occ_joint_info_cpp
+Rcpp::List occ_joint_info_cpp(Rcpp::IntegerMatrix any_seen, Rcpp::NumericMatrix Y, Rcpp::IntegerVector start_v, Rcpp::IntegerVector end_v, Rcpp::IntegerVector unit_site, Rcpp::IntegerVector unit_year, Rcpp::IntegerVector visit_week, int N_sites, Rcpp::NumericMatrix X_occ_site, Rcpp::NumericMatrix B_time_yr, Rcpp::NumericMatrix X_det, Rcpp::NumericMatrix B_phen_wk, Rcpp::NumericMatrix eta_occ, Rcpp::NumericMatrix eta_det, Rcpp::NumericVector sigma_w, Rcpp::NumericMatrix prec_occ, Rcpp::NumericMatrix prec_det, Rcpp::NumericMatrix S_time, Rcpp::NumericVector lam_time, Rcpp::NumericMatrix S_phen, Rcpp::NumericVector lam_phen, Rcpp::NumericMatrix B_sp_site, Rcpp::NumericMatrix S_sp, Rcpp::NumericVector var_sp_species, int ncores);
+RcppExport SEXP _autoJSDM_occ_joint_info_cpp(SEXP any_seenSEXP, SEXP YSEXP, SEXP start_vSEXP, SEXP end_vSEXP, SEXP unit_siteSEXP, SEXP unit_yearSEXP, SEXP visit_weekSEXP, SEXP N_sitesSEXP, SEXP X_occ_siteSEXP, SEXP B_time_yrSEXP, SEXP X_detSEXP, SEXP B_phen_wkSEXP, SEXP eta_occSEXP, SEXP eta_detSEXP, SEXP sigma_wSEXP, SEXP prec_occSEXP, SEXP prec_detSEXP, SEXP S_timeSEXP, SEXP lam_timeSEXP, SEXP S_phenSEXP, SEXP lam_phenSEXP, SEXP B_sp_siteSEXP, SEXP S_spSEXP, SEXP var_sp_speciesSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type any_seen(any_seenSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type start_v(start_vSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type end_v(end_vSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type unit_site(unit_siteSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type unit_year(unit_yearSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type visit_week(visit_weekSEXP);
+    Rcpp::traits::input_parameter< int >::type N_sites(N_sitesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X_occ_site(X_occ_siteSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_time_yr(B_time_yrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X_det(X_detSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_phen_wk(B_phen_wkSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type eta_occ(eta_occSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type eta_det(eta_detSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type sigma_w(sigma_wSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type prec_occ(prec_occSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type prec_det(prec_detSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S_time(S_timeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_time(lam_timeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S_phen(S_phenSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_phen(lam_phenSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_sp_site(B_sp_siteSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S_sp(S_spSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type var_sp_species(var_sp_speciesSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(occ_joint_info_cpp(any_seen, Y, start_v, end_v, unit_site, unit_year, visit_week, N_sites, X_occ_site, B_time_yr, X_det, B_phen_wk, eta_occ, eta_det, sigma_w, prec_occ, prec_det, S_time, lam_time, S_phen, lam_phen, B_sp_site, S_sp, var_sp_species, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// spatial_reml_update_cpp
+Rcpp::List spatial_reml_update_cpp(Rcpp::NumericMatrix h_site_marg, Rcpp::NumericMatrix B_sp_site, Rcpp::NumericMatrix S_sp, Rcpp::NumericMatrix A_sp, Rcpp::NumericMatrix V_sp, Rcpp::NumericVector lam_sp);
+RcppExport SEXP _autoJSDM_spatial_reml_update_cpp(SEXP h_site_margSEXP, SEXP B_sp_siteSEXP, SEXP S_spSEXP, SEXP A_spSEXP, SEXP V_spSEXP, SEXP lam_spSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type h_site_marg(h_site_margSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_sp_site(B_sp_siteSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S_sp(S_spSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type A_sp(A_spSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type V_sp(V_spSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lam_sp(lam_spSEXP);
+    rcpp_result_gen = Rcpp::wrap(spatial_reml_update_cpp(h_site_marg, B_sp_site, S_sp, A_sp, V_sp, lam_sp));
+    return rcpp_result_gen;
+END_RCPP
+}
+// glm_schur_cov_cpp
+Rcpp::List glm_schur_cov_cpp(Rcpp::NumericMatrix Y, Rcpp::NumericMatrix W, Rcpp::NumericMatrix X, Rcpp::NumericMatrix eta, Rcpp::NumericMatrix prec_diag, Rcpp::NumericMatrix B_sp, Rcpp::NumericMatrix S_sp, Rcpp::NumericVector var_sp_species, Rcpp::NumericVector var_unstr_species, int fam_id, double theta, int ncores);
+RcppExport SEXP _autoJSDM_glm_schur_cov_cpp(SEXP YSEXP, SEXP WSEXP, SEXP XSEXP, SEXP etaSEXP, SEXP prec_diagSEXP, SEXP B_spSEXP, SEXP S_spSEXP, SEXP var_sp_speciesSEXP, SEXP var_unstr_speciesSEXP, SEXP fam_idSEXP, SEXP thetaSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type W(WSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type eta(etaSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type prec_diag(prec_diagSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type B_sp(B_spSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type S_sp(S_spSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type var_sp_species(var_sp_speciesSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type var_unstr_species(var_unstr_speciesSEXP);
+    Rcpp::traits::input_parameter< int >::type fam_id(fam_idSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(glm_schur_cov_cpp(Y, W, X, eta, prec_diag, B_sp, S_sp, var_sp_species, var_unstr_species, fam_id, theta, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_autoJSDM_occ_estep_cpp", (DL_FUNC) &_autoJSDM_occ_estep_cpp, 7},
@@ -171,6 +329,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_autoJSDM_basis_factor_sweep_cpp", (DL_FUNC) &_autoJSDM_basis_factor_sweep_cpp, 13},
     {"_autoJSDM_occ_sandwich_cov_cpp", (DL_FUNC) &_autoJSDM_occ_sandwich_cov_cpp, 13},
     {"_autoJSDM_glm_sandwich_cov_cpp", (DL_FUNC) &_autoJSDM_glm_sandwich_cov_cpp, 10},
+    {"_autoJSDM_occ_gh_eval_cpp", (DL_FUNC) &_autoJSDM_occ_gh_eval_cpp, 10},
+    {"_autoJSDM_occ_lbfgs_cpp", (DL_FUNC) &_autoJSDM_occ_lbfgs_cpp, 55},
+    {"_autoJSDM_occ_joint_info_cpp", (DL_FUNC) &_autoJSDM_occ_joint_info_cpp, 25},
+    {"_autoJSDM_spatial_reml_update_cpp", (DL_FUNC) &_autoJSDM_spatial_reml_update_cpp, 6},
+    {"_autoJSDM_glm_schur_cov_cpp", (DL_FUNC) &_autoJSDM_glm_schur_cov_cpp, 12},
     {NULL, NULL, 0}
 };
 

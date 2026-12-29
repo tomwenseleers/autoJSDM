@@ -62,7 +62,7 @@ An object of class \code{"autoJSDM_data"}.
 }
 \description{
 Organises visit-level species detection checklists into contiguous
-`(site, year)` visit blocks required by \code{\link{occ_jsdm}} and
+\code{(site, year)} visit blocks required by \code{\link{occ_jsdm}} and
 \code{\link{jsdm}}, and also accepts a pre-built \code{datalist} from
 Fajgenblat et al. (2025) directly.
 }

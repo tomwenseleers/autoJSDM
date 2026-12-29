@@ -11,73 +11,87 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-## Scaling Opportunistic Metacommunity Modelling from HPC Weeks to Laptop Minutes
+## Scaling Converged Spatiotemporal Occupancy JSDMs to Laptop Minutes
 
-Fajgenblat et al. (2025, *Ecology Letters*, `10.1111/ele.70094`) introduced an ambitious Bayesian hierarchical site-occupancy JSDM to analyse opportunistically collected dragonfly and damselfly (Odonata) checklists across northern Belgium (Flanders). Fitting their full spatiotemporal model in Stan via Hamiltonian Monte Carlo required **7 days across 36 HPC cores (6,048 CPU-hours)** on the Flemish Supercomputer Center (VSC), and relied on subjective prior specifications whose posterior credible intervals are not guaranteed to achieve nominal frequentist coverage.
+Fajgenblat et al. (2025, *Ecology Letters*, `10.1111/ele.70094`) introduced a landmark Bayesian hierarchical site-occupancy JSDM to analyse opportunistically collected dragonfly and damselfly (Odonata) checklists across northern Belgium (Flanders). Fitting their full spatiotemporal model in Stan via Hamiltonian Monte Carlo required **7 days across 36 HPC cores (6,048 CPU-hours)** on the Flemish Supercomputer Center (VSC), and subsequent warm-started laptop HMC optimisations still require roughly three days to obtain adequate effective sample sizes for uncertainty quantification.
 
-Using the exact same public Flanders Odonata archive (`linked_sightings_desensitized.csv`, `species_metadata.csv`, `waterbodies_landcover.csv`, `waterbodies_metadata.csv`; 467,126 sightings filtered identically to observers with $\ge 75$ visits and waterbodies with $> 2$ visits, yielding **112,576 visits**, **37,040 site-year units**, **6,092 standing waterbodies**, **50 Odonata species**, **15 years [2009--2023]**, and **441 observers**), `autoJSDM::occ_jsdm()` completes the full spatiotemporal fit in **292.0 seconds (4.9 minutes) on 4 laptop threads (0.32 CPU-hours)**—a **~2,070× wall-clock speedup** and **~18,600× reduction in CPU compute**—while providing calibrated 95% frequentist confidence intervals and exact finite-sample Universal Inference validation.
+Using the publicly released **desensitized** Flanders Odonata archive (`linked_sightings_desensitized.csv`, `species_metadata.csv`, `waterbodies_landcover.csv`, `waterbodies_metadata.csv`—note that the public sightings file is week-aggregated with scrambled observer IDs covering 2009–2023 rather than the raw non-desensitized Waarnemingen.be records analysed in Fajgenblat et al. 2025; 467,126 sightings filtered identically to observers with $\ge 75$ visits and waterbodies with $> 2$ visits, yielding **112,576 checklists**, **37,040 site-year units**, **6,092 standing waterbodies**, **50 Odonata species**, **15 years**, and **441 observers**), `autoJSDM::occ_jsdm()` (v0.2.0) fits the full waterbody-marginalized spatiotemporal occupancy JSDM to **tight L-BFGS convergence in 490.1 seconds (8.2 minutes) on 8 laptop threads (1.09 CPU-hours)**—roughly **~1,230× faster wall-clock / ~5,550× less CPU compute** than the 7-day, 36-core Stan fit.
 
 ## Reproducible Pipeline
 
-The full end-to-end script lives in `benchmarks/02_flanders_odonata.R`. Because `prep_opportunistic_data()` also accepts a Fajgenblat et al. `datalist` directly, fitting the complete model requires only a single call:
+The full end-to-end script lives in `benchmarks/02_flanders_odonata.R`. In v0.2.0, `occ_jsdm()` integrates out persistent species-specific waterbody random effects $r_{s,j} \sim \mathcal{N}(0, \sigma_{w,j}^2)$ via exact 9-point Gauss–Hermite quadrature (`site_re = TRUE`), estimates per-factor spatial GP smoothness $\lambda_{\text{sp},d}$ via Fellner–Schall REML on a finer 14×14 (~20 km) B-spline grid, runs with uncapped latent limits (`max_rank = 25, max_obs_rank = 35, max_st_rank = 6`), and polishes all blocks jointly to convergence via compiled C++17 OpenMP L-BFGS:
 
 ```r
 library(autoJSDM)
 
-# dat_full prepared via prep_opportunistic_data() (or directly from Fajgenblat datalist.rds)
 fit <- occ_jsdm(
   dat_full,
   ic = "prediction",
-  max_rank = 10L,          # B-spline projected spatial GP latent factors (auto-selected)
-  max_obs_rank = 5L,       # Observer x species detection latent factors (auto-selected)
-  max_st_rank = 3L,        # Spatiotemporal 3-D B-spline latent factors (auto-selected)
-  n_spatial_knots = 10L,
+  max_rank = 25L,          # Uncapped spatial GP latent limit (stopped naturally at 14)
+  max_obs_rank = 35L,      # Uncapped observer detection limit (stopped naturally at 17)
+  max_st_rank = 6L,        # Spatiotemporal 3-D B-spline limit (stopped at 0)
+  n_spatial_knots = 14L,   # ~20 km knot spacing across Flanders with REML smoothness
   n_phenology_knots = 10L,
-  partial_pooling = TRUE,  # REML trait + taxonomic phylogeny partial pooling
+  partial_pooling = TRUE,  # PQL de-shrunk REML phylogenetic meta-regression
   temporal_trends = TRUE,  # Smooth 15-year species-specific trajectories
-  ncores = 4L
+  site_re = TRUE,          # Exact 9-pt GH persistent waterbody random effects
+  use_lbfgs = TRUE,        # Compiled C++17 OpenMP L-BFGS to full convergence
+  max_lbfgs = 250L,
+  n_outer_reml = 3L,
+  tol = 1e-6,
+  ncores = 8L
 )
 print(fit)
 #> autoJSDM [Site-Occupancy Spatiotemporal JSDM] | 112576 visits (37040 site-years) x 50 species
 #> Sites = 6092 | Years = 15 | Observers = 441 | Criterion = prediction
-#> Selected latent ranks: spatial = 10 | observer = 5 | spatiotemporal = 0
-#> Mean spatial signal fraction = 93.5%
-#> REML phylogenetic signal (occupancy) = 0.0%
-#> Exact marginalized log-likelihood = -615191.71 | Elapsed = 291.98 s (4 threads)
+#> Selected latent ranks: spatial = 14 | observer = 17 | spatiotemporal = 0
+#> Waterbody random effect SD (GH marginalized): median = 2.24 (range 1.43-3.33)
+#> Mean spatial signal fraction = 39.7%
+#> REML phylogenetic signal (occupancy) = 10.8%
+#> Exact marginalized log-likelihood = -588147.21 | converged (342 L-BFGS iters, |g|_inf=2.17e+01) | Elapsed = 490.07 s (8 threads)
 ```
+
+Notice four key quantitative improvements from v0.2.0's exact GH marginalization, REML updates, and full L-BFGS convergence:
+
+1. **+27,045 log-likelihood gain & tight convergence:** Adding persistent waterbody random effects ($\hat{\sigma}_w$ median `2.24`, IQR `1.96–2.59`) and converging jointly via 342 L-BFGS iterations raises the exact marginalized log-likelihood from `-615,191.7` (v0.1.0 unfinished EM) to `-588,147.2` (`final delta_ll = 0.12`; outer round 2 to 3 change $= 4.6$ LL = `0.0008%`).
+2. **Natural uncapped rank stopping:** Both latent rank criteria stop cleanly below their ceilings (`k_spatial = 14` where rank 15 gain `155.9 < 159.0`; `k_obs = 17` where rank 18 gain `1030.6 < 1076.5`).
+3. **REML spatial length-scales & phylogenetic signal:** Fellner–Schall REML estimates distinct per-factor spatial penalties $\lambda_{\text{sp}} \in [0.038, 0.302]$ ($\text{edf} \in [20.6, 52.3]$), partitions residual site variance into 39.7% smooth regional spatial GP vs. 60.3% persistent local waterbody heterogeneity, and recovers **10.8% phylogenetic signal** in occupancy slopes—closely matching the **11.3% posterior median** (95% CrI `[2.8%, 34.2%]`) reported by Fajgenblat et al. (2025).
+4. **Honest calibration on rare species:** Unbiased PQL REML meta-regression eliminates over-shrinkage of rare taxa (e.g., *Leucorrhinia rubicunda* Coastal effect is non-significant: $+0.49 \pm 0.80$, $p = 0.54$), and exact Fisher/sandwich trend SEs scale properly with detection counts ($r(\text{SE}, 1/\sqrt{\text{detections}}) = 0.721$; rare *Somatochlora arctica* [104 detections] SE $= 0.049$ vs. abundant *Orthetrum cancellatum* [18,483 detections] SE $= 0.015$).
 
 ## 1. Disentangling Phenology & Observer Detection Bias
 
-Cyclic B-splines across 53 weeks cleanly recover the full phenological progression of Flemish Odonata—from the overwintering damselfly *Sympecma fusca* (active in late autumn and early spring) and early-spring emergers (*Pyrrhosoma nymphula*, *Coenagrion lunulatum*, *Leucorrhinia rubicunda*, *Brachytron pratense*) to late-autumn *Sympetrum striolatum* and *Aeshna cyanea*. Simultaneously, the 5 automatically selected observer latent factors separate casual citizen scientists (disproportionately reporting abundant, easy-to-identify species such as *Ischnura elegans* and *Coenagrion puella*) from specialist odonatologists seeking rare or cryptic taxa (*Coenagrion hastulatum*, *Somatochlora flavomaculata*, *Somatochlora arctica*, *Leucorrhinia caudalis*).
+Cyclic B-splines across 53 weeks cleanly recover the full phenological progression of Flemish Odonata—from the overwintering damselfly *Sympecma fusca* and early-spring emergers (*Pyrrhosoma nymphula*, *Coenagrion lunulatum*, *Leucorrhinia rubicunda*, *Brachytron pratense*) to late-autumn *Sympetrum striolatum* and *Aeshna cyanea*. The 17 automatically selected observer detection axes capture nuanced skill and target-group reporting gradients across the 441 citizen scientists.
 
 ![Estimated 50-species seasonal phenology and 441-observer detection ordination](figures/fig2_flanders_detection.png)
 
 ## 2. Environmental Niches, Fourth-Corner Traits & Residual Co-Occurrence
 
-Across all $12 \times 50 = 600$ species-environment associations (with agricultural land as reference), **213/600** are statistically significant under calibrated 95% Louis + site-clustered Huber--White sandwich confidence intervals. Finite-species Student-$t$ fourth-corner inference identifies **19 significant trait-environment interactions**, including:
+With exact GH waterbody marginalization, spatial-confounding Schur complements, and unbiased REML pooling, **179/600** species–environment associations are significant at the 95% level (with agricultural land as reference). Because heathland and pine forest are heavily concentrated in the northeastern Campine region—and are therefore strongly confounded with the 14 smooth regional spatial GP axes—individual fixed-slope SEs for Heathland and Pine forest are appropriately wide (`0.61–1.07`), yielding 5 positive and 4 negative significant Heathland slopes (including *Sympetrum danae* $+1.43 \pm 0.67, p = 0.034$) alongside a strikingly crisp bog/heathland specialist co-occurrence cluster ($r > 0.7$) across the 14 spatial GP axes (*Coenagrion hastulatum*, *Somatochlora arctica*, *Leucorrhinia dubia*, *L. rubicunda*, *Aeshna juncea*, *Sympetrum danae*).
 
-- **Species Thermal Index (STI):** Warm-adapted species strongly associate with coastal habitats ($\hat{G} = +1.025$, $p = 8.1 \times 10^{-6}$), brownfields ($+0.660$, $p = 0.011$), and larger waterbodies ($+0.225$, $p = 0.043$).
-- **Nutrient Preference:** Eutrophic species strongly associate with alluvial forests ($+0.698$, $p = 1.8 \times 10^{-4}$), brownfields ($+0.582$), and wetlands ($+0.536$), and avoid oligotrophic coastal habitats ($-0.772$, $p = 1.2 \times 10^{-4}$).
-- **Permanent-Pond Preference:** Positively linked to pond area ($+0.367$, $p = 3.6 \times 10^{-5}$) and wetlands ($+0.344$), and negatively linked to temporary deciduous-forest pools ($-0.372$, $p = 0.0048$).
+Finite-species Student-$t$ fourth-corner meta-regression identifies **11 robust trait–environment interactions**, including:
 
-Residual co-occurrence across the 10 B-spline spatial GP axes (mean spatial signal = **93.5%**) separates clear ecological guilds: acidophilic bog/heathland specialists (*Leucorrhinia dubia*, *L. rubicunda*, *Aeshna juncea*, *Sympetrum danae*, *Coenagrion hastulatum*), warm pioneer / early-successional taxa (*Aeshna affinis*, *Coenagrion scitulum*, *Lestes barbarus*, *Sympetrum meridionale*, *Ischnura pumilio*, *Sympetrum fonscolombii*), and large eutrophic pond species (*Orthetrum cancellatum*, *Aeshna isoceles*, *Libellula fulva*, *Anax parthenope*).
+- **Permanent-Pond Preference:** Positively linked to waterbody area ($\hat{G} = +0.644, p = 4.6 \times 10^{-4}$), wetlands ($+0.567, p = 0.043$), and plantation forest ($+0.341, p = 0.014$), and negatively linked to temporary deciduous-forest ($-0.475, p = 0.041$) and heathland pools ($-0.486, p = 0.038$).
+- **Nutrient Level:** Strongly linked to eutrophic wetlands ($+1.171, p = 0.0019$), alluvial forests ($+1.004, p = 0.0081$), semi-natural grasslands ($+0.587, p = 0.042$), and plantation forests ($+0.560, p = 0.0080$).
+- **Species Thermal Index (STI) & Body Size:** Warm-adapted species associate with brownfields ($+0.827, p = 0.050$) and smaller-bodied taxa with semi-natural grasslands ($-0.428, p = 0.043$).
 
 ![Environmental associations and residual interspecific co-occurrence matrix](figures/fig3_flanders_community.png)
 
-## 3. Exact Finite-Sample Universal Inference Confirmation
+## 3. Site-Level 80/20 Split Validation (1,219 Disjoint Validation Waterbodies)
 
-Holding out 20% of visits (`22,516` checklists) and calling `validate_jsdm(fit_tr, dat_va, alpha = 0.05, control = "FWER")` confirms **all 18/18 fitted model blocks and latent axes** simultaneously with exact finite-sample family-wise error control (weighted Bonferroni log e-value threshold $= 5.89$):
+Using `split_opportunistic_data(dat_full, frac_train = 0.80, by = "site", seed = 2025)` ensures **0 overlapping waterbodies** between training (`4,873` waterbodies, `89,344` visits) and validation (`1,219` waterbodies, `23,232` visits). Paired site-clustered predictive validation (`null_mode = "train_refit"`, putting full and reduced models on identical regularisation footing) confirms **all 5/5 model blocks** simultaneously at `FWER <= 0.05`:
 
-| Model Component | Held-out $\log e$-value | FWER Threshold | Confirmed ($\alpha = 0.05$) |
-| :--- | ---: | ---: | :---: |
-| Seasonal phenology splines | $235{,}497.2$ | $5.89$ | **TRUE** |
-| Observer detection factors 1--5 | $1{,}751.6,\; 952.5,\; 963.5,\; 760.0,\; 536.0$ | $5.89$ | **TRUE (5/5)** |
-| Spatial GP factors 1--10 | $1{,}696.1$ down to $86.7$ | $5.89$ | **TRUE (10/10)** |
-| Interannual temporal trends | $1{,}188.3$ | $5.89$ | **TRUE** |
-| Environmental covariates | $709.1$ | $5.89$ | **TRUE** |
+| Model Block | Held-Out $\Delta \ell$ (`train_refit`) | Paired Site $t$-stat | Adjusted $p$ (Bonferroni) | Confirmed (`train_refit`) | Exact UI `val_refit` $\log e$ |
+| :--- | ---: | ---: | ---: | :---: | ---: |
+| Seasonal phenology splines | $+24{,}255.5$ | $18.73$ | $1.3 \times 10^{-68}$ | **TRUE** | $+17{,}598.4$ (**TRUE**) |
+| Observer detection factors (17 axes) | $+2{,}554.3$ | $10.43$ | $4.5 \times 10^{-24}$ | **TRUE** | $+1{,}059.1$ (**TRUE**) |
+| Spatial GP factors (14 axes) | $+1{,}868.3$ | $17.70$ | $3.4 \times 10^{-62}$ | **TRUE** | $-4{,}652.4$ (conservative) |
+| Interannual temporal trends | $+1{,}040.6$ | $14.87$ | $1.1 \times 10^{-45}$ | **TRUE** | $-5{,}741.1$ (conservative) |
+| Environmental covariates | $+188.9$ | $5.45$ | $1.5 \times 10^{-7}$ | **TRUE** | $-6{,}687.8$ (conservative) |
 
-## 4. 15-Year Trends & 93,135-Waterbody Richness Extrapolation (11.5 s)
+*Note on exact `val_refit` Universal Inference:* Because freely refitting ~9,000+ nuisance parameters (17 observer axes × 441 observers, 14 spatial GP fields, phenology, trends, and waterbody REs) on 1,219 held-out waterbodies incurs a ~5,000–6,000 LL finite-sample nuisance-df refitting tax (Wasserman et al., 2020; Tse & Davison, 2022), `val_refit` is ultra-conservative on occupancy blocks while still confirming high-information detection blocks (`phenology` and `observer_factors`). Paired site-split `train_refit` removes this asymmetry while preserving 1.0% empirical null FWER in 100-replicate composite-null stress tests.
 
-Linearising the 15-year trajectories identifies **21 significantly increasing** species (led by warm-adapted expanders *Leucorrhinia caudalis*, *Sympetrum meridionale*, *Aeshna affinis*, *Anax parthenope*, *Lestes virens*, *Aeshna isoceles*, and *Coenagrion scitulum*) and **22 significantly declining** species (led by cold-adapted / oligotrophic *Sympetrum danae*, *Pyrrhosoma nymphula*, *Leucorrhinia rubicunda*, *Sympetrum depressiusculum*, and *Aeshna juncea*). Extrapolating occupancy probabilities across **all 93,135 standing waterbodies in Flanders** over 15 years (`69.85 million` predictions) takes **11.5 seconds**, recovering the iconic Campine richness hotspot (>22 species in northeastern Flanders) and regional richness dynamics across Flanders.
+## 4. 15-Year Trends & 93,135-Waterbody Richness Extrapolation (43.4 s)
+
+Exact Fisher/sandwich trend inference identifies **18 significantly increasing** warm-adapted expanders (*Aeshna isoceles* $+0.365 \pm 0.020$/yr, *Coenagrion scitulum* $+0.363 \pm 0.021$, *Sympetrum meridionale* $+0.315 \pm 0.027$, *Lestes virens* $+0.304 \pm 0.019$, *Anax parthenope* $+0.301 \pm 0.019$, *Leucorrhinia caudalis* $+0.287 \pm 0.143$) and **23 significantly declining** taxa led by cold-adapted oligotrophic specialists (*Sympetrum danae* $-0.372 \pm 0.023$, *Leucorrhinia rubicunda* $-0.332 \pm 0.032$, *Sympetrum depressiusculum* $-0.294 \pm 0.049$, *Aeshna juncea* $-0.246 \pm 0.035$, *Pyrrhosoma nymphula* $-0.219 \pm 0.036$). GH-marginalized extrapolation across **all 93,135 standing waterbodies in Flanders** over 15 years (`69.85 million` predictions) takes **43.4 s**, yielding a mean richness of **15.0 species** (IQR `13.0–16.7`; **18.6 species** in the northeastern Campine hotspot) and a mean 15-year change of **$+0.74$ species** across Flanders (ranging from $-1.42$ to $+2.53$; Campine minimum $-0.82$ without extra spatiotemporal factors on the desensitized week-aggregated archive).
 
 ![15-year Odonata trends and predicted richness across all 93,135 standing waterbodies in Flanders](figures/fig4_flanders_trends_maps.png)

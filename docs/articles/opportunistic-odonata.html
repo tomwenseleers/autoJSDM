@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autoJSDM</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,85 +64,135 @@
     
     
 <div class="section level2">
-<h2 id="scaling-opportunistic-metacommunity-modelling-from-hpc-weeks-to-laptop-minutes">Scaling Opportunistic Metacommunity Modelling from HPC Weeks to
-Laptop Minutes<a class="anchor" aria-label="anchor" href="#scaling-opportunistic-metacommunity-modelling-from-hpc-weeks-to-laptop-minutes"></a>
+<h2 id="scaling-converged-spatiotemporal-occupancy-jsdms-to-laptop-minutes">Scaling Converged Spatiotemporal Occupancy JSDMs to Laptop
+Minutes<a class="anchor" aria-label="anchor" href="#scaling-converged-spatiotemporal-occupancy-jsdms-to-laptop-minutes"></a>
 </h2>
 <p>Fajgenblat et al. (2025, <em>Ecology Letters</em>,
-<code>10.1111/ele.70094</code>) introduced an ambitious Bayesian
+<code>10.1111/ele.70094</code>) introduced a landmark Bayesian
 hierarchical site-occupancy JSDM to analyse opportunistically collected
 dragonfly and damselfly (Odonata) checklists across northern Belgium
 (Flanders). Fitting their full spatiotemporal model in Stan via
 Hamiltonian Monte Carlo required <strong>7 days across 36 HPC cores
 (6,048 CPU-hours)</strong> on the Flemish Supercomputer Center (VSC),
-and relied on subjective prior specifications whose posterior credible
-intervals are not guaranteed to achieve nominal frequentist
-coverage.</p>
-<p>Using the exact same public Flanders Odonata archive
-(<code>linked_sightings_desensitized.csv</code>,
+and subsequent warm-started laptop HMC optimisations still require
+roughly three days to obtain adequate effective sample sizes for
+uncertainty quantification.</p>
+<p>Using the publicly released <strong>desensitized</strong> Flanders
+Odonata archive (<code>linked_sightings_desensitized.csv</code>,
 <code>species_metadata.csv</code>,
 <code>waterbodies_landcover.csv</code>,
-<code>waterbodies_metadata.csv</code>; 467,126 sightings filtered
-identically to observers with <span class="math inline">\ge 75</span>
-visits and waterbodies with <span class="math inline">&gt; 2</span>
-visits, yielding <strong>112,576 visits</strong>, <strong>37,040
-site-year units</strong>, <strong>6,092 standing waterbodies</strong>,
-<strong>50 Odonata species</strong>, <strong>15 years
-[2009–2023]</strong>, and <strong>441 observers</strong>),
-<code><a href="../reference/jsdm.html">autoJSDM::occ_jsdm()</a></code> completes the full spatiotemporal fit
-in <strong>292.0 seconds (4.9 minutes) on 4 laptop threads (0.32
-CPU-hours)</strong>—a <strong>~2,070× wall-clock speedup</strong> and
-<strong>~18,600× reduction in CPU compute</strong>—while providing
-calibrated 95% frequentist confidence intervals and exact finite-sample
-Universal Inference validation.</p>
+<code>waterbodies_metadata.csv</code>—note that the public sightings
+file is week-aggregated with scrambled observer IDs covering 2009–2023
+rather than the raw non-desensitized Waarnemingen.be records analysed in
+Fajgenblat et al. 2025; 467,126 sightings filtered identically to
+observers with <span class="math inline">\ge 75</span> visits and
+waterbodies with <span class="math inline">&gt; 2</span> visits,
+yielding <strong>112,576 checklists</strong>, <strong>37,040 site-year
+units</strong>, <strong>6,092 standing waterbodies</strong>, <strong>50
+Odonata species</strong>, <strong>15 years</strong>, and <strong>441
+observers</strong>), <code><a href="../reference/jsdm.html">autoJSDM::occ_jsdm()</a></code> (v0.2.0) fits the
+full waterbody-marginalized spatiotemporal occupancy JSDM to
+<strong>tight L-BFGS convergence in 490.1 seconds (8.2 minutes) on 8
+laptop threads (1.09 CPU-hours)</strong>—roughly <strong>~1,230× faster
+wall-clock / ~5,550× less CPU compute</strong> than the 7-day, 36-core
+Stan fit.</p>
 </div>
 <div class="section level2">
 <h2 id="reproducible-pipeline">Reproducible Pipeline<a class="anchor" aria-label="anchor" href="#reproducible-pipeline"></a>
 </h2>
 <p>The full end-to-end script lives in
-<code>benchmarks/02_flanders_odonata.R</code>. Because
-<code><a href="../reference/prep_opportunistic_data.html">prep_opportunistic_data()</a></code> also accepts a Fajgenblat et
-al. <code>datalist</code> directly, fitting the complete model requires
-only a single call:</p>
+<code>benchmarks/02_flanders_odonata.R</code>. In v0.2.0,
+<code><a href="../reference/jsdm.html">occ_jsdm()</a></code> integrates out persistent species-specific
+waterbody random effects <span class="math inline">r_{s,j} \sim
+\mathcal{N}(0, \sigma_{w,j}^2)</span> via exact 9-point Gauss–Hermite
+quadrature (<code>site_re = TRUE</code>), estimates per-factor spatial
+GP smoothness <span class="math inline">\lambda_{\text{sp},d}</span> via
+Fellner–Schall REML on a finer 14×14 (~20 km) B-spline grid, runs with
+uncapped latent limits
+(<code>max_rank = 25, max_obs_rank = 35, max_st_rank = 6</code>), and
+polishes all blocks jointly to convergence via compiled C++17 OpenMP
+L-BFGS:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoJSDM/">autoJSDM</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># dat_full prepared via prep_opportunistic_data() (or directly from Fajgenblat datalist.rds)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jsdm.html">occ_jsdm</a></span><span class="op">(</span></span>
 <span>  <span class="va">dat_full</span>,</span>
 <span>  ic <span class="op">=</span> <span class="st">"prediction"</span>,</span>
-<span>  max_rank <span class="op">=</span> <span class="fl">10L</span>,          <span class="co"># B-spline projected spatial GP latent factors (auto-selected)</span></span>
-<span>  max_obs_rank <span class="op">=</span> <span class="fl">5L</span>,       <span class="co"># Observer x species detection latent factors (auto-selected)</span></span>
-<span>  max_st_rank <span class="op">=</span> <span class="fl">3L</span>,        <span class="co"># Spatiotemporal 3-D B-spline latent factors (auto-selected)</span></span>
-<span>  n_spatial_knots <span class="op">=</span> <span class="fl">10L</span>,</span>
+<span>  max_rank <span class="op">=</span> <span class="fl">25L</span>,          <span class="co"># Uncapped spatial GP latent limit (stopped naturally at 14)</span></span>
+<span>  max_obs_rank <span class="op">=</span> <span class="fl">35L</span>,      <span class="co"># Uncapped observer detection limit (stopped naturally at 17)</span></span>
+<span>  max_st_rank <span class="op">=</span> <span class="fl">6L</span>,        <span class="co"># Spatiotemporal 3-D B-spline limit (stopped at 0)</span></span>
+<span>  n_spatial_knots <span class="op">=</span> <span class="fl">14L</span>,   <span class="co"># ~20 km knot spacing across Flanders with REML smoothness</span></span>
 <span>  n_phenology_knots <span class="op">=</span> <span class="fl">10L</span>,</span>
-<span>  partial_pooling <span class="op">=</span> <span class="cn">TRUE</span>,  <span class="co"># REML trait + taxonomic phylogeny partial pooling</span></span>
+<span>  partial_pooling <span class="op">=</span> <span class="cn">TRUE</span>,  <span class="co"># PQL de-shrunk REML phylogenetic meta-regression</span></span>
 <span>  temporal_trends <span class="op">=</span> <span class="cn">TRUE</span>,  <span class="co"># Smooth 15-year species-specific trajectories</span></span>
-<span>  ncores <span class="op">=</span> <span class="fl">4L</span></span>
+<span>  site_re <span class="op">=</span> <span class="cn">TRUE</span>,          <span class="co"># Exact 9-pt GH persistent waterbody random effects</span></span>
+<span>  use_lbfgs <span class="op">=</span> <span class="cn">TRUE</span>,        <span class="co"># Compiled C++17 OpenMP L-BFGS to full convergence</span></span>
+<span>  max_lbfgs <span class="op">=</span> <span class="fl">250L</span>,</span>
+<span>  n_outer_reml <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  tol <span class="op">=</span> <span class="fl">1e-6</span>,</span>
+<span>  ncores <span class="op">=</span> <span class="fl">8L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; autoJSDM [Site-Occupancy Spatiotemporal JSDM] | 112576 visits (37040 site-years) x 50 species</span></span>
 <span><span class="co">#&gt; Sites = 6092 | Years = 15 | Observers = 441 | Criterion = prediction</span></span>
-<span><span class="co">#&gt; Selected latent ranks: spatial = 10 | observer = 5 | spatiotemporal = 0</span></span>
-<span><span class="co">#&gt; Mean spatial signal fraction = 93.5%</span></span>
-<span><span class="co">#&gt; REML phylogenetic signal (occupancy) = 0.0%</span></span>
-<span><span class="co">#&gt; Exact marginalized log-likelihood = -615191.71 | Elapsed = 291.98 s (4 threads)</span></span></code></pre></div>
+<span><span class="co">#&gt; Selected latent ranks: spatial = 14 | observer = 17 | spatiotemporal = 0</span></span>
+<span><span class="co">#&gt; Waterbody random effect SD (GH marginalized): median = 2.24 (range 1.43-3.33)</span></span>
+<span><span class="co">#&gt; Mean spatial signal fraction = 39.7%</span></span>
+<span><span class="co">#&gt; REML phylogenetic signal (occupancy) = 10.8%</span></span>
+<span><span class="co">#&gt; Exact marginalized log-likelihood = -588147.21 | converged (342 L-BFGS iters, |g|_inf=2.17e+01) | Elapsed = 490.07 s (8 threads)</span></span></code></pre></div>
+<p>Notice four key quantitative improvements from v0.2.0’s exact GH
+marginalization, REML updates, and full L-BFGS convergence:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>+27,045 log-likelihood gain &amp; tight
+convergence:</strong> Adding persistent waterbody random effects (<span class="math inline">\hat{\sigma}_w</span> median <code>2.24</code>, IQR
+<code>1.96–2.59</code>) and converging jointly via 342 L-BFGS iterations
+raises the exact marginalized log-likelihood from
+<code>-615,191.7</code> (v0.1.0 unfinished EM) to
+<code>-588,147.2</code> (<code>final delta_ll = 0.12</code>; outer round
+2 to 3 change <span class="math inline">= 4.6</span> LL =
+<code>0.0008%</code>).</li>
+<li>
+<strong>Natural uncapped rank stopping:</strong> Both latent rank
+criteria stop cleanly below their ceilings (<code>k_spatial = 14</code>
+where rank 15 gain <code>155.9 &lt; 159.0</code>;
+<code>k_obs = 17</code> where rank 18 gain
+<code>1030.6 &lt; 1076.5</code>).</li>
+<li>
+<strong>REML spatial length-scales &amp; phylogenetic
+signal:</strong> Fellner–Schall REML estimates distinct per-factor
+spatial penalties <span class="math inline">\lambda_{\text{sp}} \in
+[0.038, 0.302]</span> (<span class="math inline">\text{edf} \in [20.6,
+52.3]</span>), partitions residual site variance into 39.7% smooth
+regional spatial GP vs. 60.3% persistent local waterbody heterogeneity,
+and recovers <strong>10.8% phylogenetic signal</strong> in occupancy
+slopes—closely matching the <strong>11.3% posterior median</strong> (95%
+CrI <code>[2.8%, 34.2%]</code>) reported by Fajgenblat et
+al. (2025).</li>
+<li>
+<strong>Honest calibration on rare species:</strong> Unbiased PQL
+REML meta-regression eliminates over-shrinkage of rare taxa (e.g.,
+<em>Leucorrhinia rubicunda</em> Coastal effect is non-significant: <span class="math inline">+0.49 \pm 0.80</span>, <span class="math inline">p =
+0.54</span>), and exact Fisher/sandwich trend SEs scale properly with
+detection counts (<span class="math inline">r(\text{SE},
+1/\sqrt{\text{detections}}) = 0.721</span>; rare <em>Somatochlora
+arctica</em> [104 detections] SE <span class="math inline">=
+0.049</span> vs. abundant <em>Orthetrum cancellatum</em> [18,483
+detections] SE <span class="math inline">= 0.015</span>).</li>
+</ol>
 </div>
 <div class="section level2">
 <h2 id="disentangling-phenology-observer-detection-bias">1. Disentangling Phenology &amp; Observer Detection Bias<a class="anchor" aria-label="anchor" href="#disentangling-phenology-observer-detection-bias"></a>
 </h2>
 <p>Cyclic B-splines across 53 weeks cleanly recover the full
 phenological progression of Flemish Odonata—from the overwintering
-damselfly <em>Sympecma fusca</em> (active in late autumn and early
-spring) and early-spring emergers (<em>Pyrrhosoma nymphula</em>,
-<em>Coenagrion lunulatum</em>, <em>Leucorrhinia rubicunda</em>,
-<em>Brachytron pratense</em>) to late-autumn <em>Sympetrum
-striolatum</em> and <em>Aeshna cyanea</em>. Simultaneously, the 5
-automatically selected observer latent factors separate casual citizen
-scientists (disproportionately reporting abundant, easy-to-identify
-species such as <em>Ischnura elegans</em> and <em>Coenagrion
-puella</em>) from specialist odonatologists seeking rare or cryptic taxa
-(<em>Coenagrion hastulatum</em>, <em>Somatochlora flavomaculata</em>,
-<em>Somatochlora arctica</em>, <em>Leucorrhinia caudalis</em>).</p>
+damselfly <em>Sympecma fusca</em> and early-spring emergers
+(<em>Pyrrhosoma nymphula</em>, <em>Coenagrion lunulatum</em>,
+<em>Leucorrhinia rubicunda</em>, <em>Brachytron pratense</em>) to
+late-autumn <em>Sympetrum striolatum</em> and <em>Aeshna cyanea</em>.
+The 17 automatically selected observer detection axes capture nuanced
+skill and target-group reporting gradients across the 441 citizen
+scientists.</p>
 <div class="float">
 <img src="figures/fig2_flanders_detection.png" alt="Estimated 50-species seasonal phenology and 441-observer detection ordination"><div class="figcaption">Estimated 50-species seasonal phenology and
 441-observer detection ordination</div>
@@ -152,126 +202,180 @@ puella</em>) from specialist odonatologists seeking rare or cryptic taxa
 <h2 id="environmental-niches-fourth-corner-traits-residual-co-occurrence">2. Environmental Niches, Fourth-Corner Traits &amp; Residual
 Co-Occurrence<a class="anchor" aria-label="anchor" href="#environmental-niches-fourth-corner-traits-residual-co-occurrence"></a>
 </h2>
-<p>Across all <span class="math inline">12 \times 50 = 600</span>
-species-environment associations (with agricultural land as reference),
-<strong>213/600</strong> are statistically significant under calibrated
-95% Louis + site-clustered Huber–White sandwich confidence intervals.
-Finite-species Student-<span class="math inline">t</span> fourth-corner
-inference identifies <strong>19 significant trait-environment
-interactions</strong>, including:</p>
+<p>With exact GH waterbody marginalization, spatial-confounding Schur
+complements, and unbiased REML pooling, <strong>179/600</strong>
+species–environment associations are significant at the 95% level (with
+agricultural land as reference). Because heathland and pine forest are
+heavily concentrated in the northeastern Campine region—and are
+therefore strongly confounded with the 14 smooth regional spatial GP
+axes—individual fixed-slope SEs for Heathland and Pine forest are
+appropriately wide (<code>0.61–1.07</code>), yielding 5 positive and 4
+negative significant Heathland slopes (including <em>Sympetrum
+danae</em> <span class="math inline">+1.43 \pm 0.67, p = 0.034</span>)
+alongside a strikingly crisp bog/heathland specialist co-occurrence
+cluster (<span class="math inline">r &gt; 0.7</span>) across the 14
+spatial GP axes (<em>Coenagrion hastulatum</em>, <em>Somatochlora
+arctica</em>, <em>Leucorrhinia dubia</em>, <em>L. rubicunda</em>,
+<em>Aeshna juncea</em>, <em>Sympetrum danae</em>).</p>
+<p>Finite-species Student-<span class="math inline">t</span>
+fourth-corner meta-regression identifies <strong>11 robust
+trait–environment interactions</strong>, including:</p>
 <ul>
 <li>
-<strong>Species Thermal Index (STI):</strong> Warm-adapted species
-strongly associate with coastal habitats (<span class="math inline">\hat{G} = +1.025</span>, <span class="math inline">p
-= 8.1 \times 10^{-6}</span>), brownfields (<span class="math inline">+0.660</span>, <span class="math inline">p =
-0.011</span>), and larger waterbodies (<span class="math inline">+0.225</span>, <span class="math inline">p =
-0.043</span>).</li>
-<li>
-<strong>Nutrient Preference:</strong> Eutrophic species strongly
-associate with alluvial forests (<span class="math inline">+0.698</span>, <span class="math inline">p = 1.8
-\times 10^{-4}</span>), brownfields (<span class="math inline">+0.582</span>), and wetlands (<span class="math inline">+0.536</span>), and avoid oligotrophic coastal
-habitats (<span class="math inline">-0.772</span>, <span class="math inline">p = 1.2 \times 10^{-4}</span>).</li>
-<li>
 <strong>Permanent-Pond Preference:</strong> Positively linked to
-pond area (<span class="math inline">+0.367</span>, <span class="math inline">p = 3.6 \times 10^{-5}</span>) and wetlands (<span class="math inline">+0.344</span>), and negatively linked to temporary
-deciduous-forest pools (<span class="math inline">-0.372</span>, <span class="math inline">p = 0.0048</span>).</li>
+waterbody area (<span class="math inline">\hat{G} = +0.644, p = 4.6
+\times 10^{-4}</span>), wetlands (<span class="math inline">+0.567, p =
+0.043</span>), and plantation forest (<span class="math inline">+0.341,
+p = 0.014</span>), and negatively linked to temporary deciduous-forest
+(<span class="math inline">-0.475, p = 0.041</span>) and heathland pools
+(<span class="math inline">-0.486, p = 0.038</span>).</li>
+<li>
+<strong>Nutrient Level:</strong> Strongly linked to eutrophic
+wetlands (<span class="math inline">+1.171, p = 0.0019</span>), alluvial
+forests (<span class="math inline">+1.004, p = 0.0081</span>),
+semi-natural grasslands (<span class="math inline">+0.587, p =
+0.042</span>), and plantation forests (<span class="math inline">+0.560,
+p = 0.0080</span>).</li>
+<li>
+<strong>Species Thermal Index (STI) &amp; Body Size:</strong>
+Warm-adapted species associate with brownfields (<span class="math inline">+0.827, p = 0.050</span>) and smaller-bodied taxa
+with semi-natural grasslands (<span class="math inline">-0.428, p =
+0.043</span>).</li>
 </ul>
-<p>Residual co-occurrence across the 10 B-spline spatial GP axes (mean
-spatial signal = <strong>93.5%</strong>) separates clear ecological
-guilds: acidophilic bog/heathland specialists (<em>Leucorrhinia
-dubia</em>, <em>L. rubicunda</em>, <em>Aeshna juncea</em>, <em>Sympetrum
-danae</em>, <em>Coenagrion hastulatum</em>), warm pioneer /
-early-successional taxa (<em>Aeshna affinis</em>, <em>Coenagrion
-scitulum</em>, <em>Lestes barbarus</em>, <em>Sympetrum meridionale</em>,
-<em>Ischnura pumilio</em>, <em>Sympetrum fonscolombii</em>), and large
-eutrophic pond species (<em>Orthetrum cancellatum</em>, <em>Aeshna
-isoceles</em>, <em>Libellula fulva</em>, <em>Anax parthenope</em>).</p>
 <div class="float">
 <img src="figures/fig3_flanders_community.png" alt="Environmental associations and residual interspecific co-occurrence matrix"><div class="figcaption">Environmental associations and residual
 interspecific co-occurrence matrix</div>
 </div>
 </div>
 <div class="section level2">
-<h2 id="exact-finite-sample-universal-inference-confirmation">3. Exact Finite-Sample Universal Inference Confirmation<a class="anchor" aria-label="anchor" href="#exact-finite-sample-universal-inference-confirmation"></a>
+<h2 id="site-level-8020-split-validation-1219-disjoint-validation-waterbodies">3. Site-Level 80/20 Split Validation (1,219 Disjoint Validation
+Waterbodies)<a class="anchor" aria-label="anchor" href="#site-level-8020-split-validation-1219-disjoint-validation-waterbodies"></a>
 </h2>
-<p>Holding out 20% of visits (<code>22,516</code> checklists) and
-calling
-<code>validate_jsdm(fit_tr, dat_va, alpha = 0.05, control = "FWER")</code>
-confirms <strong>all 18/18 fitted model blocks and latent axes</strong>
-simultaneously with exact finite-sample family-wise error control
-(weighted Bonferroni log e-value threshold <span class="math inline">=
-5.89</span>):</p>
+<p>Using
+<code>split_opportunistic_data(dat_full, frac_train = 0.80, by = "site", seed = 2025)</code>
+ensures <strong>0 overlapping waterbodies</strong> between training
+(<code>4,873</code> waterbodies, <code>89,344</code> visits) and
+validation (<code>1,219</code> waterbodies, <code>23,232</code> visits).
+Paired site-clustered predictive validation
+(<code>null_mode = "train_refit"</code>, putting full and reduced models
+on identical regularisation footing) confirms <strong>all 5/5 model
+blocks</strong> simultaneously at <code>FWER &lt;= 0.05</code>:</p>
 <table class="table">
 <colgroup>
-<col width="23%">
-<col width="23%">
-<col width="23%">
-<col width="29%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="20%">
+<col width="16%">
 </colgroup>
 <thead><tr class="header">
-<th align="left">Model Component</th>
-<th align="right">Held-out <span class="math inline">\log
-e</span>-value</th>
-<th align="right">FWER Threshold</th>
-<th align="center">Confirmed (<span class="math inline">\alpha =
-0.05</span>)</th>
+<th align="left">Model Block</th>
+<th align="right">Held-Out <span class="math inline">\Delta \ell</span>
+(<code>train_refit</code>)</th>
+<th align="right">Paired Site <span class="math inline">t</span>-stat</th>
+<th align="right">Adjusted <span class="math inline">p</span>
+(Bonferroni)</th>
+<th align="center">Confirmed (<code>train_refit</code>)</th>
+<th align="right">Exact UI <code>val_refit</code> <span class="math inline">\log e</span>
+</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">Seasonal phenology splines</td>
-<td align="right"><span class="math inline">235{,}497.2</span></td>
-<td align="right"><span class="math inline">5.89</span></td>
+<td align="right"><span class="math inline">+24{,}255.5</span></td>
+<td align="right"><span class="math inline">18.73</span></td>
+<td align="right"><span class="math inline">1.3 \times
+10^{-68}</span></td>
 <td align="center"><strong>TRUE</strong></td>
+<td align="right">
+<span class="math inline">+17{,}598.4</span>
+(<strong>TRUE</strong>)</td>
 </tr>
 <tr class="even">
-<td align="left">Observer detection factors 1–5</td>
-<td align="right"><span class="math inline">1{,}751.6,\; 952.5,\;
-963.5,\; 760.0,\; 536.0</span></td>
-<td align="right"><span class="math inline">5.89</span></td>
-<td align="center"><strong>TRUE (5/5)</strong></td>
+<td align="left">Observer detection factors (17 axes)</td>
+<td align="right"><span class="math inline">+2{,}554.3</span></td>
+<td align="right"><span class="math inline">10.43</span></td>
+<td align="right"><span class="math inline">4.5 \times
+10^{-24}</span></td>
+<td align="center"><strong>TRUE</strong></td>
+<td align="right">
+<span class="math inline">+1{,}059.1</span>
+(<strong>TRUE</strong>)</td>
 </tr>
 <tr class="odd">
-<td align="left">Spatial GP factors 1–10</td>
+<td align="left">Spatial GP factors (14 axes)</td>
+<td align="right"><span class="math inline">+1{,}868.3</span></td>
+<td align="right"><span class="math inline">17.70</span></td>
+<td align="right"><span class="math inline">3.4 \times
+10^{-62}</span></td>
+<td align="center"><strong>TRUE</strong></td>
 <td align="right">
-<span class="math inline">1{,}696.1</span> down to
-<span class="math inline">86.7</span>
-</td>
-<td align="right"><span class="math inline">5.89</span></td>
-<td align="center"><strong>TRUE (10/10)</strong></td>
+<span class="math inline">-4{,}652.4</span>
+(conservative)</td>
 </tr>
 <tr class="even">
 <td align="left">Interannual temporal trends</td>
-<td align="right"><span class="math inline">1{,}188.3</span></td>
-<td align="right"><span class="math inline">5.89</span></td>
+<td align="right"><span class="math inline">+1{,}040.6</span></td>
+<td align="right"><span class="math inline">14.87</span></td>
+<td align="right"><span class="math inline">1.1 \times
+10^{-45}</span></td>
 <td align="center"><strong>TRUE</strong></td>
+<td align="right">
+<span class="math inline">-5{,}741.1</span>
+(conservative)</td>
 </tr>
 <tr class="odd">
 <td align="left">Environmental covariates</td>
-<td align="right"><span class="math inline">709.1</span></td>
-<td align="right"><span class="math inline">5.89</span></td>
+<td align="right"><span class="math inline">+188.9</span></td>
+<td align="right"><span class="math inline">5.45</span></td>
+<td align="right"><span class="math inline">1.5 \times
+10^{-7}</span></td>
 <td align="center"><strong>TRUE</strong></td>
+<td align="right">
+<span class="math inline">-6{,}687.8</span>
+(conservative)</td>
 </tr>
 </tbody>
 </table>
+<p><em>Note on exact <code>val_refit</code> Universal Inference:</em>
+Because freely refitting ~9,000+ nuisance parameters (17 observer axes ×
+441 observers, 14 spatial GP fields, phenology, trends, and waterbody
+REs) on 1,219 held-out waterbodies incurs a ~5,000–6,000 LL
+finite-sample nuisance-df refitting tax (Wasserman et al., 2020; Tse
+&amp; Davison, 2022), <code>val_refit</code> is ultra-conservative on
+occupancy blocks while still confirming high-information detection
+blocks (<code>phenology</code> and <code>observer_factors</code>).
+Paired site-split <code>train_refit</code> removes this asymmetry while
+preserving 1.0% empirical null FWER in 100-replicate composite-null
+stress tests.</p>
 </div>
 <div class="section level2">
-<h2 id="year-trends-93135-waterbody-richness-extrapolation-11-5-s">4. 15-Year Trends &amp; 93,135-Waterbody Richness Extrapolation
-(11.5 s)<a class="anchor" aria-label="anchor" href="#year-trends-93135-waterbody-richness-extrapolation-11-5-s"></a>
+<h2 id="year-trends-93135-waterbody-richness-extrapolation-43-4-s">4. 15-Year Trends &amp; 93,135-Waterbody Richness Extrapolation
+(43.4 s)<a class="anchor" aria-label="anchor" href="#year-trends-93135-waterbody-richness-extrapolation-43-4-s"></a>
 </h2>
-<p>Linearising the 15-year trajectories identifies <strong>21
-significantly increasing</strong> species (led by warm-adapted expanders
-<em>Leucorrhinia caudalis</em>, <em>Sympetrum meridionale</em>,
-<em>Aeshna affinis</em>, <em>Anax parthenope</em>, <em>Lestes
-virens</em>, <em>Aeshna isoceles</em>, and <em>Coenagrion scitulum</em>)
-and <strong>22 significantly declining</strong> species (led by
-cold-adapted / oligotrophic <em>Sympetrum danae</em>, <em>Pyrrhosoma
-nymphula</em>, <em>Leucorrhinia rubicunda</em>, <em>Sympetrum
-depressiusculum</em>, and <em>Aeshna juncea</em>). Extrapolating
-occupancy probabilities across <strong>all 93,135 standing waterbodies
-in Flanders</strong> over 15 years (<code>69.85 million</code>
-predictions) takes <strong>11.5 seconds</strong>, recovering the iconic
-Campine richness hotspot (&gt;22 species in northeastern Flanders) and
-regional richness dynamics across Flanders.</p>
+<p>Exact Fisher/sandwich trend inference identifies <strong>18
+significantly increasing</strong> warm-adapted expanders (<em>Aeshna
+isoceles</em> <span class="math inline">+0.365 \pm 0.020</span>/yr,
+<em>Coenagrion scitulum</em> <span class="math inline">+0.363 \pm
+0.021</span>, <em>Sympetrum meridionale</em> <span class="math inline">+0.315 \pm 0.027</span>, <em>Lestes virens</em>
+<span class="math inline">+0.304 \pm 0.019</span>, <em>Anax
+parthenope</em> <span class="math inline">+0.301 \pm 0.019</span>,
+<em>Leucorrhinia caudalis</em> <span class="math inline">+0.287 \pm
+0.143</span>) and <strong>23 significantly declining</strong> taxa led
+by cold-adapted oligotrophic specialists (<em>Sympetrum danae</em> <span class="math inline">-0.372 \pm 0.023</span>, <em>Leucorrhinia
+rubicunda</em> <span class="math inline">-0.332 \pm 0.032</span>,
+<em>Sympetrum depressiusculum</em> <span class="math inline">-0.294 \pm
+0.049</span>, <em>Aeshna juncea</em> <span class="math inline">-0.246
+\pm 0.035</span>, <em>Pyrrhosoma nymphula</em> <span class="math inline">-0.219 \pm 0.036</span>). GH-marginalized
+extrapolation across <strong>all 93,135 standing waterbodies in
+Flanders</strong> over 15 years (<code>69.85 million</code> predictions)
+takes <strong>43.4 s</strong>, yielding a mean richness of <strong>15.0
+species</strong> (IQR <code>13.0–16.7</code>; <strong>18.6
+species</strong> in the northeastern Campine hotspot) and a mean 15-year
+change of <strong><span class="math inline">+0.74</span>
+species</strong> across Flanders (ranging from <span class="math inline">-1.42</span> to <span class="math inline">+2.53</span>; Campine minimum <span class="math inline">-0.82</span> without extra spatiotemporal factors on
+the desensitized week-aggregated archive).</p>
 <div class="float">
 <img src="figures/fig4_flanders_trends_maps.png" alt="15-year Odonata trends and predicted richness across all 93,135 standing waterbodies in Flanders"><div class="figcaption">15-year Odonata trends and predicted richness
 across all 93,135 standing waterbodies in Flanders</div>

@@ -29,3 +29,23 @@ glm_sandwich_cov_cpp <- function(Y, W, X, eta, cluster_idx, N_clusters, prec_dia
     .Call(`_autoJSDM_glm_sandwich_cov_cpp`, Y, W, X, eta, cluster_idx, N_clusters, prec_diag, fam_id, theta, ncores)
 }
 
+occ_gh_eval_cpp <- function(any_seen, Y, start_v, end_v, unit_site, N_sites, eta_occ, eta_det, sigma_w, ncores = 1L) {
+    .Call(`_autoJSDM_occ_gh_eval_cpp`, any_seen, Y, start_v, end_v, unit_site, N_sites, eta_occ, eta_det, sigma_w, ncores)
+}
+
+occ_lbfgs_cpp <- function(any_seen, Y, start_v, end_v, unit_site, unit_year, visit_week, visit_obs, N_sites, N_years, N_weeks, N_obs, X_occ_site, B_time_yr, X_det, B_phen_wk, B_sp_site, B_st_u, B_occ0, B_time0, B_det0, B_phen0, log_sigma_w0, A_sp0, V_sp0, A_st0, V_st0, U_obs0, V_obs0, pm_occ, pp_occ, pm_det, pp_det, S_time, lam_time, S_phen, lam_phen, phen_overall, S_sp, lam_sp, pen_v_sp, S_st, lam_st, pen_v_st, pen_u_obs, pen_v_obs, use_site_re = TRUE, sw_prior_prec = 0.08, fix_env_slopes = FALSE, max_iter = 200L, m_hist = 15L, rel_tol = 1e-7, grad_tol = 1e-4, ncores = 1L, fix_det = FALSE) {
+    .Call(`_autoJSDM_occ_lbfgs_cpp`, any_seen, Y, start_v, end_v, unit_site, unit_year, visit_week, visit_obs, N_sites, N_years, N_weeks, N_obs, X_occ_site, B_time_yr, X_det, B_phen_wk, B_sp_site, B_st_u, B_occ0, B_time0, B_det0, B_phen0, log_sigma_w0, A_sp0, V_sp0, A_st0, V_st0, U_obs0, V_obs0, pm_occ, pp_occ, pm_det, pp_det, S_time, lam_time, S_phen, lam_phen, phen_overall, S_sp, lam_sp, pen_v_sp, S_st, lam_st, pen_v_st, pen_u_obs, pen_v_obs, use_site_re, sw_prior_prec, fix_env_slopes, max_iter, m_hist, rel_tol, grad_tol, ncores, fix_det)
+}
+
+occ_joint_info_cpp <- function(any_seen, Y, start_v, end_v, unit_site, unit_year, visit_week, N_sites, X_occ_site, B_time_yr, X_det, B_phen_wk, eta_occ, eta_det, sigma_w, prec_occ, prec_det, S_time, lam_time, S_phen, lam_phen, B_sp_site, S_sp, var_sp_species, ncores = 1L) {
+    .Call(`_autoJSDM_occ_joint_info_cpp`, any_seen, Y, start_v, end_v, unit_site, unit_year, visit_week, N_sites, X_occ_site, B_time_yr, X_det, B_phen_wk, eta_occ, eta_det, sigma_w, prec_occ, prec_det, S_time, lam_time, S_phen, lam_phen, B_sp_site, S_sp, var_sp_species, ncores)
+}
+
+spatial_reml_update_cpp <- function(h_site_marg, B_sp_site, S_sp, A_sp, V_sp, lam_sp) {
+    .Call(`_autoJSDM_spatial_reml_update_cpp`, h_site_marg, B_sp_site, S_sp, A_sp, V_sp, lam_sp)
+}
+
+glm_schur_cov_cpp <- function(Y, W, X, eta, prec_diag, B_sp, S_sp, var_sp_species, var_unstr_species, fam_id = 1L, theta = 1.0, ncores = 1L) {
+    .Call(`_autoJSDM_glm_schur_cov_cpp`, Y, W, X, eta, prec_diag, B_sp, S_sp, var_sp_species, var_unstr_species, fam_id, theta, ncores)
+}
+

@@ -1,8 +1,8 @@
 Package: autoJSDM
 Type: Package
 Title: Fast Generalised and Opportunistic Joint Species Distribution Modelling
-Version: 0.1.0
-Date: 2026-12-28
+Version: 0.2.0
+Date: 2026-12-29
 Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
                   email = "tom.wenseleers@kuleuven.be")
 Description: Fast R/C++17 OpenMP framework for frequentist penalised-likelihood
@@ -12,15 +12,17 @@ Description: Fast R/C++17 OpenMP framework for frequentist penalised-likelihood
     and Negative Binomial NB2, continuous Gaussian, and Gamma with native NA
     support, environmental covariates, species traits, and phylogenetic partial
     pooling) with massive-scale spatiotemporal site-occupancy JSDMs for
-    opportunistically collected citizen-science checklists. Implements exact
-    monotone occupancy-detection EM accelerated by joint observed-likelihood
-    Newton updates, cyclic phenology splines, smooth interannual trends,
-    B-spline projected spatial and spatiotemporal Gaussian-process latent
-    factors, grouped observer-species detection latent factors, REML
-    trait-phylogeny partial pooling, Fisher-calibrated automatic rank selection
-    (prediction and support criteria), exact marginalized-likelihood Louis and
-    site-clustered Huber-White sandwich confidence intervals, and exact
-    finite-sample split-sample Universal Inference (FWER and e-BH FDR).
+    opportunistically collected citizen-science checklists. Integrates out
+    latent site-year presence analytically and persistent species-specific
+    site/waterbody random effects via exact 9-point Gauss-Hermite quadrature,
+    optimising the exact marginalized likelihood to tight convergence via
+    compiled C++17 OpenMP L-BFGS with REML spatial smoothness and
+    phylogenetic meta-regression updates, cyclic phenology splines, smooth
+    interannual trends, B-spline projected spatial and spatiotemporal GP
+    latent factors, observer-species detection factors, Fisher-calibrated
+    automatic rank selection, exact joint observed-information (Louis +
+    spatial-Schur) and site-clustered Huber-White sandwich confidence
+    intervals, and site-split Universal Inference and predictive validation.
 URL: https://tomwenseleers.github.io/autoJSDM/,
     https://github.com/tomwenseleers/autoJSDM
 BugReports: https://github.com/tomwenseleers/autoJSDM/issues
