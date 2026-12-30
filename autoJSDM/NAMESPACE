@@ -2,10 +2,26 @@
 
 S3method(coef,autoJSDM)
 S3method(confint,autoJSDM)
+S3method(emmeans::emm_basis, autoJSDM)
+S3method(emmeans::recover_data, autoJSDM)
+S3method(formula,autoJSDM)
+S3method(generics::glance, autoJSDM)
+S3method(generics::tidy, autoJSDM)
+S3method(insight::get_data, autoJSDM)
+S3method(logLik,autoJSDM)
+S3method(marginaleffects::get_coef, autoJSDM)
+S3method(marginaleffects::get_predict, autoJSDM)
+S3method(marginaleffects::get_vcov, autoJSDM)
+S3method(marginaleffects::set_coef, autoJSDM)
+S3method(model.frame,autoJSDM)
+S3method(nobs,autoJSDM)
 S3method(plot,autoJSDM)
 S3method(predict,autoJSDM)
 S3method(print,autoJSDM)
+S3method(simulate,autoJSDM)
 S3method(summary,autoJSDM)
+S3method(terms,autoJSDM)
+S3method(vcov,autoJSDM)
 export(jsdm)
 export(make_cyclic_basis)
 export(make_spatial_basis)
@@ -24,5 +40,18 @@ export(species_associations)
 export(split_opportunistic_data)
 export(validate_jsdm)
 importFrom(Rcpp,sourceCpp)
+importFrom(stats,
+  coef,
+  confint,
+  fitted,
+  formula,
+  logLik,
+  model.frame,
+  nobs,
+  predict,
+  simulate,
+  terms,
+  vcov
+)
 importFrom(utils,globalVariables)
 useDynLib(autoJSDM, .registration = TRUE)

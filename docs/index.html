@@ -192,7 +192,11 @@
 <span></span>
 <span><span class="co"># Calibrated 95% frequentist CIs (spatial-Schur + Kass-Steffey + Huber-White sandwich)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"occupancy"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"traits"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"traits"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Native emmeans, marginaleffects &amp; DHARMa interoperability</span></span>
+<span><span class="co"># emmeans::emmeans(fit, ~ env1, at = list(env1 = c(-1, 1)), species = 1L, type = "response")</span></span>
+<span><span class="co"># marginaleffects::avg_slopes(fit, variables = "env1")</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="id_2-opportunistic-spatiotemporal-site-occupancy-jsdm--site-split-validation">2. Opportunistic Spatiotemporal Site-Occupancy JSDM + Site-Split Validation<a class="anchor" aria-label="anchor" href="#id_2-opportunistic-spatiotemporal-site-occupancy-jsdm--site-split-validation"></a>

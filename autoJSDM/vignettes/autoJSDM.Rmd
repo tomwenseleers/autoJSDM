@@ -105,7 +105,7 @@ validate_jsdm(fit_o, sp$val, train_data = sp$train,
               alpha = 0.05, control = "FWER", null_mode = "train_refit")
 ```
 
-### Predictions & Diagnostics
+### Predictions, Diagnostics & `emmeans` / `marginaleffects` Interoperability
 
 ```{r occ-pred}
 psi_hat <- predict_occupancy(fit_o)
@@ -113,6 +113,15 @@ rich <- predict_richness(fit_o)
 cat(sprintf("Occupancy probability correlation vs truth: r = %.3f\n",
             cor(as.numeric(psi_hat), as.numeric(sim_o$truth$psi))))
 cat(sprintf("Mean site richness across years: %.2f species\n", mean(rich$mean_richness)))
+```
+
+Fitted `autoJSDM` objects also expose standard `vcov()`, `logLik()`, `nobs()`,
+`simulate()` (for `DHARMa`), `emmeans` (per species via `species = ...`),
+`marginaleffects`, and `generics::tidy()` / `glance()` S3 adapters:
+
+```{r ecosystem-jsdm, eval = requireNamespace("emmeans", quietly = TRUE) && requireNamespace("marginaleffects", quietly = TRUE)}
+emmeans::emmeans(fit_nb, ~ env1, at = list(env1 = c(-1, 1)), species = 1L, type = "response")
+marginaleffects::avg_slopes(fit_nb, variables = "env1")
 ```
 
 See the companion articles for the full **112,576-visit Flanders Odonata** analysis (`vignette("opportunistic-odonata")`) and **frequentist coverage & bias benchmarks** (`vignette("inference-and-benchmarks")`).

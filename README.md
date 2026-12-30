@@ -28,7 +28,7 @@
 remotes::install_github("tomwenseleers/autoJSDM", subdir = "autoJSDM")
 ```
 
-See the [online documentation website](https://tomwenseleers.github.io/autoJSDM/) for full tutorials, API reference, and benchmark vignettes.
+See the [online documentation website](https://tomwenseleers.github.io/autoJSDM/) for full tutorials, API reference, `emmeans` / `marginaleffects` / `DHARMa` S3 interoperability, and benchmark vignettes.
 
 ## Acknowledgements
 

@@ -12,7 +12,7 @@ runs/
 cache/
 inputs/
 *.zip
-!autoCluster-paper/autoCluster-LaTeX.zip
+!autoJSDM-paper/autoJSDM-LaTeX.zip
 .DS_Store
 */inst/doc/
 */Meta/

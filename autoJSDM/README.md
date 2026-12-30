@@ -76,6 +76,10 @@ summary(fit)
 # Calibrated 95% frequentist CIs (spatial-Schur + Kass-Steffey + Huber-White sandwich)
 head(confint(fit, parm = "occupancy", level = 0.95))
 confint(fit, parm = "traits", level = 0.95)
+
+# Native emmeans, marginaleffects & DHARMa interoperability
+# emmeans::emmeans(fit, ~ env1, at = list(env1 = c(-1, 1)), species = 1L, type = "response")
+# marginaleffects::avg_slopes(fit, variables = "env1")
 ```
 
 ### 2. Opportunistic Spatiotemporal Site-Occupancy JSDM + Site-Split Validation
