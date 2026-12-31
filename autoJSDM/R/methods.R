@@ -27,6 +27,7 @@ utils::globalVariables(c(
 #'   invisibly; \code{coef()} returns the species coefficient matrix;
 #'   \code{predict()} returns fitted/predicted values; \code{plot()} returns a
 #'   \code{ggplot} object.
+#' @example examples/autoJSDM_methods.R
 #' @name autoJSDM_methods
 #' @export
 print.autoJSDM <- function(x, ...) {
@@ -207,4 +208,5 @@ plot.autoJSDM <- function(x, type = c("associations", "effects", "traits",
 }
 
 #' @keywords internal
+#' @example examples/autoJSDM-package.R
 "_PACKAGE"

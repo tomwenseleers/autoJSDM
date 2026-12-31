@@ -49,6 +49,7 @@ NULL
 #' @param nsim Number of simulated response vectors for \code{simulate()}.
 #' @param seed Optional RNG seed for \code{simulate()}.
 #' @param ... Further arguments.
+#' @example examples/autoJSDM_extractors.R
 #' @name autoJSDM_extractors
 #' @export
 vcov.autoJSDM <- function(object, species = 1L,

@@ -48,6 +48,7 @@
 #' @param seed Optional integer RNG seed.
 #' @return A list with elements \code{train}, \code{val}, \code{by},
 #'   \code{train_sites}, and \code{val_sites}.
+#' @example examples/split_opportunistic_data.R
 #' @export
 split_opportunistic_data <- function(dat, frac_train = 0.75,
                                      by = c("site", "visit"), seed = NULL) {
@@ -130,6 +131,7 @@ split_opportunistic_data <- function(dat, frac_train = 0.75,
 #' @param ... Additional arguments.
 #' @return A tidy \code{data.frame} of estimates, standard errors, confidence
 #'   bounds, z-statistics, and two-sided Wald p-values.
+#' @example examples/confint.autoJSDM.R
 #' @export
 confint.autoJSDM <- function(object, parm = c("occupancy", "detection", "traits", "trends"),
                              level = 0.95, type = c("sandwich", "observed"), ...) {
@@ -276,6 +278,7 @@ confint.autoJSDM <- function(object, parm = c("occupancy", "detection", "traits"
 #' @references Wasserman, Ramdas and Balakrishnan (2020), Universal inference,
 #'   \doi{10.1073/pnas.1922664117}. Wang and Ramdas (2022), False discovery rate
 #'   control with e-values, \doi{10.1111/rssb.12489}.
+#' @example examples/validate_jsdm.R
 #' @export
 validate_jsdm <- function(object, newdata, tests = NULL, alpha = 0.05,
                           control = c("FWER", "FDR"),
@@ -675,6 +678,7 @@ validate_jsdm <- function(object, newdata, tests = NULL, alpha = 0.05,
 #' @param type Which latent association matrix: \code{"spatial"} (default),
 #'   \code{"observer"}, or \code{"spatiotemporal"}.
 #' @return An \code{S x S} correlation matrix.
+#' @example examples/species_associations.R
 #' @export
 species_associations <- function(object, type = c("spatial", "observer", "spatiotemporal")) {
   stopifnot(inherits(object, "autoJSDM"))
@@ -716,6 +720,7 @@ species_associations <- function(object, type = c("spatial", "observer", "spatio
 #'   change slopes for \code{predict_richness()}, a matrix for
 #'   \code{predict_phenology()}, and a tidy \code{data.frame} for
 #'   \code{predict_trends()}.
+#' @example examples/jsdm_predictions.R
 #' @name jsdm_predictions
 #' @export
 predict_occupancy <- function(object, X_new = NULL, coords_new = NULL,

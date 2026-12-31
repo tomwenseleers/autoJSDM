@@ -172,6 +172,44 @@ corresponding to ~27% detection probability at peak phenology).</p></dd>
   list with all generating parameters.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Simulating standard metacommunity and opportunistic citizen-science JSDM benchmarks</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">31</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Standard JSDM with spatial confounding between environment and latent spatial fields</span></span></span>
+<span class="r-in"><span><span class="va">sim_std</span> <span class="op">&lt;-</span> <span class="fu">sim_jsdm</span><span class="op">(</span>n_sites <span class="op">=</span> <span class="fl">60L</span>, n_species <span class="op">=</span> <span class="fl">12L</span>, n_covs <span class="op">=</span> <span class="fl">2L</span>, n_traits <span class="op">=</span> <span class="fl">2L</span>,</span></span>
+<span class="r-in"><span>                    k_latent <span class="op">=</span> <span class="fl">2L</span>, family <span class="op">=</span> <span class="st">"poisson"</span>, phylo_signal <span class="op">=</span> <span class="fl">0.5</span>,</span></span>
+<span class="r-in"><span>                    spatial_signal <span class="op">=</span> <span class="fl">0.75</span>, spatial_cov_corr <span class="op">=</span> <span class="fl">0.5</span>, seed <span class="op">=</span> <span class="fl">31L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>sites <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sim_std</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span>, species <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">sim_std</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  mean_count <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">sim_std</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      sites    species mean_count </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      60.00      12.00      14.08 </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sim_std</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">G</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           Intercept trait1 trait2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intercept       0.6    0.0    0.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env1            0.0    0.8    0.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env2            0.0    0.0   -0.7</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Multi-year opportunistic checklist benchmark with imperfect detection &amp; site random effects</span></span></span>
+<span class="r-in"><span><span class="va">sim_occ</span> <span class="op">&lt;-</span> <span class="fu">sim_opportunistic_jsdm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n_sites <span class="op">=</span> <span class="fl">35L</span>, n_years <span class="op">=</span> <span class="fl">4L</span>, n_species <span class="op">=</span> <span class="fl">8L</span>, n_observers <span class="op">=</span> <span class="fl">10L</span>,</span></span>
+<span class="r-in"><span>  n_visits <span class="op">=</span> <span class="fl">300L</span>, n_covs <span class="op">=</span> <span class="fl">2L</span>, n_traits <span class="op">=</span> <span class="fl">2L</span>, k_latent <span class="op">=</span> <span class="fl">1L</span>, k_obs <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>  site_re_sd <span class="op">=</span> <span class="fl">0.6</span>, mean_det_logit <span class="op">=</span> <span class="op">-</span><span class="fl">0.8</span>, seed <span class="op">=</span> <span class="fl">32L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Compare naive visit-level detection frequency against true latent site-year occupancy</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>naive_detection_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">sim_occ</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  true_occupancy_rate  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">sim_occ</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">z</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> naive_detection_rate  true_occupancy_rate </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                0.233                0.522 </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim_occ</span><span class="op">$</span><span class="va">visit_meta</span>, <span class="fl">4L</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   site year week observer</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1    1   26        9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1    1   29        9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1    1   36        4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    1    2   28        6</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

@@ -95,8 +95,107 @@ occupancy JSDMs).</p></dd>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments.</p></dd>
 
+
+<dt id="arg-nsim">nsim<a class="anchor" aria-label="anchor" href="#arg-nsim"></a></dt>
+<dd><p>Number of simulated response vectors for <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>.</p></dd>
+
+
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>Optional RNG seed for <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>.</p></dd>
+
 </dl></div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Standard stats extractors (vcov, logLik, nobs, simulate) &amp; ecosystem methods</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">25</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_jsdm.html">sim_jsdm</a></span><span class="op">(</span>n_sites <span class="op">=</span> <span class="fl">60L</span>, n_species <span class="op">=</span> <span class="fl">10L</span>, n_covs <span class="op">=</span> <span class="fl">2L</span>, n_traits <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>                k_latent <span class="op">=</span> <span class="fl">1L</span>, family <span class="op">=</span> <span class="st">"binomial"</span>, seed <span class="op">=</span> <span class="fl">25L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="jsdm.html">jsdm</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>, traits <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">traits</span>, coords <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">coords</span>,</span></span>
+<span class="r-in"><span>            max_rank <span class="op">=</span> <span class="fl">2L</span>, n_spatial_knots <span class="op">=</span> <span class="fl">5L</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Standard R model extractors</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 60</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 'log Lik.' -174.2717 (df=30)</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> .autoJSDM_y ~ env1 + env2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x0000023b1160f658&gt;</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/terms.html" class="external-link">terms</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="st">"term.labels"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "env1" "env2"</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fl">4L</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                env1       env2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Site001 -1.43516197  0.5425583</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Site002  0.04659011  1.0742375</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Site003 -0.05019082 -0.6715115</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Site004 -1.28753167 -0.1404899</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Site-clustered Huber-White sandwich vs observed Fisher covariance for species 1</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span>, species <span class="op">=</span> <span class="fl">1L</span>, type <span class="op">=</span> <span class="st">"sandwich"</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             (Intercept)    env1    env2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)      1.4969  0.0920 -0.0582</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env1             0.0920  0.0542 -0.0220</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env2            -0.0582 -0.0220  0.0662</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span>, species <span class="op">=</span> <span class="fl">1L</span>, type <span class="op">=</span> <span class="st">"observed"</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             (Intercept)    env1    env2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)      2.2653  0.0271 -0.0303</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env1             0.0271  0.6068 -0.0673</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env2            -0.0303 -0.0673  0.6380</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Posterior predictive response simulations for goodness-of-fit diagnostics</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fit</span>, nsim <span class="op">=</span> <span class="fl">3L</span>, seed <span class="op">=</span> <span class="fl">1L</span>, species <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span>, <span class="fl">5L</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sim_1 sim_2 sim_3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     0     0     0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     0     0     0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     0     0     0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     1     0     0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     1     1     1</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Interoperability with emmeans, marginaleffects, and effects when installed</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"emmeans"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">emmeans</span><span class="fu">::</span><span class="fu"><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans</a></span><span class="op">(</span><span class="va">fit</span>, <span class="op">~</span> <span class="va">env1</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>env1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                         species <span class="op">=</span> <span class="fl">1L</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  env1   prob     SE  df asymp.LCL asymp.UCL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -1 0.0806 0.0866 Inf   0.00878     0.464</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0 0.2485 0.2280 Inf   0.02918     0.784</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1 0.5551 0.3250 Inf   0.08625     0.943</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Confidence level used: 0.95 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Intervals are back-transformed from the logit scale </span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"marginaleffects"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu">marginaleffects</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/marginaleffects/man/slopes.html" class="external-link">avg_slopes</a></span><span class="op">(</span><span class="va">fit</span>, variables <span class="op">=</span> <span class="st">"env1"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Estimate Std. Error    z Pr(&gt;|z|)   S  2.5 % 97.5 %</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0.186     0.0783 2.37   0.0176 5.8 0.0325  0.339</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Term: env1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Type: response</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Comparison: dY/dX</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"effects"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">eff</span> <span class="op">&lt;-</span> <span class="fu">effects</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/effects/man/effect.html" class="external-link">Effect</a></span><span class="op">(</span><span class="st">"env1"</span>, <span class="va">fit</span>, species <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">eff</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  env1 effect</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         -2       -0.9       0.02        0.9          2 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.02269367 0.09097077 0.25350295 0.52215644 0.82485001 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Lower 95 Percent Confidence Limits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          -2        -0.9        0.02         0.9           2 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.002384337 0.009948626 0.029856993 0.077864092 0.217801900 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Upper 95 Percent Confidence Limits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> env1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        -2      -0.9      0.02       0.9         2 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.1840747 0.4991611 0.7893467 0.9339552 0.9876007 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

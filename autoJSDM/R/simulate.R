@@ -33,6 +33,7 @@
 #' @return A named list containing simulated observations, covariates, traits,
 #'   phylogenetic correlation matrix, spatial coordinates, and a \code{truth}
 #'   list with all generating parameters.
+#' @example examples/sim_jsdm.R
 #' @name sim_jsdm
 #' @export
 sim_jsdm <- function(n_sites = 120L, n_species = 25L, n_covs = 3L,

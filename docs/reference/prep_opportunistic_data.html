@@ -141,6 +141,50 @@ correlation matrix.</p></dd>
     <p>An object of class <code>"autoJSDM_data"</code>.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Organising raw citizen-science species checklists into contiguous site-year blocks</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">21</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sim_o</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_jsdm.html">sim_opportunistic_jsdm</a></span><span class="op">(</span>n_sites <span class="op">=</span> <span class="fl">30L</span>, n_years <span class="op">=</span> <span class="fl">4L</span>, n_species <span class="op">=</span> <span class="fl">8L</span>,</span></span>
+<span class="r-in"><span>                                n_observers <span class="op">=</span> <span class="fl">8L</span>, n_visits <span class="op">=</span> <span class="fl">240L</span>,</span></span>
+<span class="r-in"><span>                                n_covs <span class="op">=</span> <span class="fl">2L</span>, n_traits <span class="op">=</span> <span class="fl">2L</span>,</span></span>
+<span class="r-in"><span>                                k_latent <span class="op">=</span> <span class="fl">1L</span>, k_obs <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">21L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Bundle raw visit checklists, environmental predictors, traits, phylogeny, and coords</span></span></span>
+<span class="r-in"><span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu">prep_opportunistic_data</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  Y        <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">Y</span>,</span></span>
+<span class="r-in"><span>  site     <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">site</span>,</span></span>
+<span class="r-in"><span>  year     <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">year</span>,</span></span>
+<span class="r-in"><span>  week     <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">week</span>,</span></span>
+<span class="r-in"><span>  observer <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">observer</span>,</span></span>
+<span class="r-in"><span>  X_occ    <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">X_occ</span>,</span></span>
+<span class="r-in"><span>  X_det    <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">X_det</span>,</span></span>
+<span class="r-in"><span>  traits   <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">traits</span>,</span></span>
+<span class="r-in"><span>  phylo    <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">phylo</span>,</span></span>
+<span class="r-in"><span>  coords   <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">coords</span>,</span></span>
+<span class="r-in"><span>  n_sites  <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">n_sites</span>,</span></span>
+<span class="r-in"><span>  n_years  <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">n_years</span>,</span></span>
+<span class="r-in"><span>  n_weeks  <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">n_weeks</span>,</span></span>
+<span class="r-in"><span>  n_observers <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">n_observers</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>visits <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">n_visits</span>, site_years <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">n_units</span>,</span></span>
+<span class="r-in"><span>  sites <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">n_sites</span>, species <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">n_species</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     visits site_years      sites    species </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        240         95         30          8 </span>
+<span class="r-in"><span><span class="co"># Naive site-year detection rate across species before accounting for imperfect detection</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">any_seen</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sp01 Sp02 Sp03 Sp04 Sp05 Sp06 Sp07 Sp08 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.27 0.32 0.22 0.20 0.35 0.38 0.46 0.52 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Pass the prepared autoJSDM_data object directly into occ_jsdm()</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="jsdm.html">occ_jsdm</a></span><span class="op">(</span><span class="va">dat</span>, max_rank <span class="op">=</span> <span class="fl">2L</span>, max_obs_rank <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>                n_spatial_knots <span class="op">=</span> <span class="fl">5L</span>, n_phenology_knots <span class="op">=</span> <span class="fl">6L</span>,</span></span>
+<span class="r-in"><span>                max_em <span class="op">=</span> <span class="fl">4L</span>, max_lbfgs <span class="op">=</span> <span class="fl">40L</span>, n_outer_reml <span class="op">=</span> <span class="fl">1L</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span><span class="op">$</span><span class="va">loglik</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -696.6821</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

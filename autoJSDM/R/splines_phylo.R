@@ -21,6 +21,7 @@
 #' @return A list containing basis matrix \code{B}, smoothness penalty matrix
 #'   \code{S}, and metadata (or an \code{S x S} correlation matrix for
 #'   \code{phylo_cor_matrix()}).
+#' @example examples/jsdm_bases.R
 #' @name jsdm_bases
 #' @export
 make_cyclic_basis <- function(x, n_knots = 10L, range_x = NULL) {

@@ -285,31 +285,67 @@ site-clustered Huber–White sandwich covariance.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_jsdm.html">sim_jsdm</a></span><span class="op">(</span>n_sites <span class="op">=</span> <span class="fl">80</span>, n_species <span class="op">=</span> <span class="fl">15</span>, k_latent <span class="op">=</span> <span class="fl">2</span>, family <span class="op">=</span> <span class="st">"binomial"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">jsdm</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>, traits <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">traits</span>, phylo <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">phylo</span>,</span></span>
-<span class="r-in"><span>            coords <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">coords</span>, max_rank <span class="op">=</span> <span class="fl">4</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> autoJSDM [Standard JSDM: binomial / logit] | 80 sites x 15 species</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Selected latent rank = 2 | Criterion = prediction | Covariates = 4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Mean spatial signal fraction = 13.1%</span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Fitting standard multi-family JSDMs and opportunistic site-occupancy JSDMs</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">11</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Standard Bernoulli-logit JSDM with traits, phylogeny, and spatial B-splines</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_jsdm.html">sim_jsdm</a></span><span class="op">(</span>n_sites <span class="op">=</span> <span class="fl">60L</span>, n_species <span class="op">=</span> <span class="fl">12L</span>, n_covs <span class="op">=</span> <span class="fl">2L</span>, n_traits <span class="op">=</span> <span class="fl">2L</span>,</span></span>
+<span class="r-in"><span>                k_latent <span class="op">=</span> <span class="fl">2L</span>, family <span class="op">=</span> <span class="st">"binomial"</span>, seed <span class="op">=</span> <span class="fl">11L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_bin</span> <span class="op">&lt;-</span> <span class="fu">jsdm</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>, traits <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">traits</span>, phylo <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">phylo</span>,</span></span>
+<span class="r-in"><span>                coords <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">coords</span>, max_rank <span class="op">=</span> <span class="fl">3L</span>, n_spatial_knots <span class="op">=</span> <span class="fl">5L</span>,</span></span>
+<span class="r-in"><span>                ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_bin</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoJSDM [Standard JSDM: binomial / logit] | 60 sites x 12 species</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Selected latent rank = 3 | Criterion = prediction | Covariates = 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean spatial signal fraction = 16.5%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> REML phylogenetic signal = 0.0%</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Log-likelihood = -417.74 | Elapsed = 0.23 s (1 threads)</span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   predictor species    estimate        se      lower     upper           z</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Intercept    Sp01  0.06028655 3.5403212 -6.8786154 6.9991885  0.01702855</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      env1    Sp01  0.61647552 0.3867514 -0.1415432 1.3744942  1.59398413</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      env2    Sp01 -0.33449453 0.3269051 -0.9752167 0.3062276 -1.02321614</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      env3    Sp01  0.53709879 0.3689807 -0.1860901 1.2602876  1.45562847</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Intercept    Sp02  0.50572459 4.4841613 -8.2830700 9.2945192  0.11278020</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      env1    Sp02  1.27675883 0.4654437  0.3645059 2.1890117  2.74310047</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       p_value significant</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.986413837       FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.110939589       FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.306205662       FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.145495354       FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.910204820       FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.006086206        TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Log-likelihood = -180.16 | Elapsed = 0.20 s (1 threads)</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit_bin</span>, parm <span class="op">=</span> <span class="st">"traits"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   predictor     trait    estimate        se     lower    upper           z</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Intercept Intercept -0.51326434 1.5266812 -3.966857 2.940328 -0.33619615</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      env1 Intercept  0.14863601 0.7851401 -1.627474 1.924746  0.18931145</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      env2 Intercept -0.50013352 0.7610104 -2.221659 1.221392 -0.65719666</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Intercept    trait1 -0.49423449 0.9344763 -2.608167 1.619698 -0.52888925</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      env1    trait1 -0.01283131 0.8188169 -1.865124 1.839461 -0.01567055</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      env2    trait1  0.51641130 0.8038133 -1.301941 2.334763  0.64245181</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     p_value significant</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.7444286       FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.8540492       FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.5275016       FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.6096762       FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.9878391       FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.5366002       FALSE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Overdispersed count JSDM (Negative Binomial NB2 with native NA support)</span></span></span>
+<span class="r-in"><span><span class="va">sim_nb</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_jsdm.html">sim_jsdm</a></span><span class="op">(</span>n_sites <span class="op">=</span> <span class="fl">50L</span>, n_species <span class="op">=</span> <span class="fl">10L</span>, n_covs <span class="op">=</span> <span class="fl">2L</span>, n_traits <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>                   k_latent <span class="op">=</span> <span class="fl">1L</span>, family <span class="op">=</span> <span class="st">"nb"</span>, seed <span class="op">=</span> <span class="fl">12L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">Y_nb</span> <span class="op">&lt;-</span> <span class="va">sim_nb</span><span class="op">$</span><span class="va">Y</span></span></span>
+<span class="r-in"><span><span class="va">Y_nb</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">Y_nb</span><span class="op">)</span>, <span class="fl">20L</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span></span>
+<span class="r-in"><span><span class="va">fit_nb</span> <span class="op">&lt;-</span> <span class="fu">jsdm</span><span class="op">(</span><span class="va">Y_nb</span>, X <span class="op">=</span> <span class="va">sim_nb</span><span class="op">$</span><span class="va">X</span>, family <span class="op">=</span> <span class="st">"nb"</span>, max_rank <span class="op">=</span> <span class="fl">3L</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>nb_rank <span class="op">=</span> <span class="va">fit_nb</span><span class="op">$</span><span class="va">k</span>, est_theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit_nb</span><span class="op">$</span><span class="va">family</span><span class="op">$</span><span class="va">theta</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   nb_rank est_theta </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1.00      0.86 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Opportunistic citizen-science site-occupancy JSDM (dragonfly checklists)</span></span></span>
+<span class="r-in"><span><span class="va">sim_o</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_jsdm.html">sim_opportunistic_jsdm</a></span><span class="op">(</span>n_sites <span class="op">=</span> <span class="fl">32L</span>, n_years <span class="op">=</span> <span class="fl">4L</span>, n_species <span class="op">=</span> <span class="fl">8L</span>,</span></span>
+<span class="r-in"><span>                                n_observers <span class="op">=</span> <span class="fl">8L</span>, n_visits <span class="op">=</span> <span class="fl">280L</span>,</span></span>
+<span class="r-in"><span>                                n_covs <span class="op">=</span> <span class="fl">2L</span>, n_traits <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>                                k_latent <span class="op">=</span> <span class="fl">1L</span>, k_obs <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">13L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_occ</span> <span class="op">&lt;-</span> <span class="fu">occ_jsdm</span><span class="op">(</span><span class="va">sim_o</span><span class="op">$</span><span class="va">Y</span>, site <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">site</span>,</span></span>
+<span class="r-in"><span>                    year <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">year</span>, week <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">week</span>,</span></span>
+<span class="r-in"><span>                    observer <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">visit_meta</span><span class="op">$</span><span class="va">observer</span>,</span></span>
+<span class="r-in"><span>                    X_occ <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">X_occ</span>, X_det <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">X_det</span>,</span></span>
+<span class="r-in"><span>                    traits <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">traits</span>, phylo <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">phylo</span>,</span></span>
+<span class="r-in"><span>                    coords <span class="op">=</span> <span class="va">sim_o</span><span class="op">$</span><span class="va">coords</span>, max_rank <span class="op">=</span> <span class="fl">2L</span>, max_obs_rank <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>                    n_spatial_knots <span class="op">=</span> <span class="fl">5L</span>, n_phenology_knots <span class="op">=</span> <span class="fl">6L</span>,</span></span>
+<span class="r-in"><span>                    max_em <span class="op">=</span> <span class="fl">4L</span>, max_lbfgs <span class="op">=</span> <span class="fl">45L</span>, n_outer_reml <span class="op">=</span> <span class="fl">1L</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_occ</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoJSDM [Site-Occupancy Spatiotemporal JSDM] | 280 visits (106 site-years) x 8 species</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sites = 32 | Years = 4 | Observers = 8 | Criterion = prediction</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Selected latent ranks: spatial = 0 | observer = 1 [hit cap] | spatiotemporal = 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Waterbody random effect SD (GH marginalized): median = 0.14 (range 0.07-2.56)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> REML phylogenetic signal (occupancy) = 0.0%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Exact marginalized log-likelihood = -897.34 | converged (12 L-BFGS iters, |g|_inf=2.04e-01) | Elapsed = 0.20 s (1 threads)</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

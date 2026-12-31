@@ -135,6 +135,7 @@ NULL
 #' @param n_weeks Optional cycle length for \code{week} (default \code{max(week)}).
 #' @param n_observers Optional total number of observers.
 #' @return An object of class \code{"autoJSDM_data"}.
+#' @example examples/prep_opportunistic_data.R
 #' @export
 prep_opportunistic_data <- function(Y, site = NULL, year = NULL, week = NULL,
                                     observer = NULL, X_occ = NULL, X_det = NULL,
@@ -338,13 +339,7 @@ prep_opportunistic_data <- function(Y, site = NULL, year = NULL, week = NULL,
 #' @param verbose Logical; print progress updates (default \code{FALSE}).
 #' @param ... Additional arguments passed to \code{\link{prep_opportunistic_data}}.
 #' @return An object of class \code{"autoJSDM"}.
-#' @examples
-#' set.seed(1)
-#' sim <- sim_jsdm(n_sites = 80, n_species = 15, k_latent = 2, family = "binomial")
-#' fit <- jsdm(sim$Y, X = sim$X, traits = sim$traits, phylo = sim$phylo,
-#'             coords = sim$coords, max_rank = 4, ncores = 1)
-#' fit
-#' head(confint(fit))
+#' @example examples/jsdm.R
 #' @export
 jsdm <- function(Y, X = NULL, family = "binomial",
                  traits = NULL, phylo = NULL, coords = NULL,
