@@ -2,6 +2,8 @@
 
 S3method(coef,autoJSDM)
 S3method(confint,autoJSDM)
+S3method(effects::Effect, autoJSDM)
+S3method(effects::effSources, autoJSDM)
 S3method(emmeans::emm_basis, autoJSDM)
 S3method(emmeans::recover_data, autoJSDM)
 S3method(formula,autoJSDM)

@@ -220,6 +220,42 @@ get_data.autoJSDM <- function(x, ...) {
   tryCatch(model.frame.autoJSDM(x), error = function(e) NULL)
 }
 
+.jsdm_effects_sources <- function(mod, species = 1L, vcov_type = "sandwich") {
+  s <- .jsdm_resolve_species(mod, species)
+  fn <- if (is.list(mod$family) && !is.null(mod$family$name)) tolower(mod$family$name) else "binomial"
+  fam_eff <- switch(fn,
+    gaussian = stats::gaussian(),
+    binomial = stats::binomial(),
+    poisson = stats::poisson(),
+    nb = stats::quasipoisson("log"),
+    gamma = stats::Gamma("log"),
+    stats::binomial()
+  )
+  f_eff <- formula.autoJSDM(mod)
+  df_eff <- as.data.frame(model.frame.autoJSDM(mod))
+  df_eff$.autoJSDM_y <- if (fam_eff$family == "binomial") rep(c(0, 1), length.out = nrow(df_eff)) else if (fam_eff$family == "quasibinomial") rep(0.5, nrow(df_eff)) else rep(1.0, nrow(df_eff))
+  cl <- call("glm", formula = f_eff, data = df_eff, family = fam_eff)
+  bhat <- stats::setNames(as.numeric(mod$beta[, s]), .jsdm_clean_names(rownames(mod$beta)))
+  list(
+    formula = f_eff,
+    call = cl,
+    family = fam_eff,
+    coefficients = bhat,
+    vcov = as.matrix(vcov.autoJSDM(mod, species = s, component = "occupancy", type = vcov_type))
+  )
+}
+
+#' @rawNamespace S3method(effects::effSources, autoJSDM)
+effSources.autoJSDM <- function(mod) {
+  .jsdm_effects_sources(mod, species = 1L)
+}
+
+#' @rawNamespace S3method(effects::Effect, autoJSDM)
+Effect.autoJSDM <- function(focal.predictors, mod, species = 1L, vcov_type = "sandwich", ...) {
+  src <- .jsdm_effects_sources(mod, species = species, vcov_type = vcov_type)
+  effects::Effect.default(focal.predictors, mod, ..., sources = src)
+}
+
 #' @rawNamespace S3method(generics::tidy, autoJSDM)
 tidy.autoJSDM <- function(x, conf.int = FALSE, conf.level = 0.95, se_type = "sandwich", ...) {
   ci <- confint.autoJSDM(x, parm = "occupancy", level = conf.level, se_type = se_type)

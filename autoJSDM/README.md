@@ -77,9 +77,9 @@ summary(fit)
 head(confint(fit, parm = "occupancy", level = 0.95))
 confint(fit, parm = "traits", level = 0.95)
 
-# Native emmeans, marginaleffects & DHARMa interoperability
+# Native emmeans, marginaleffects, effects & DHARMa interoperability
 # emmeans::emmeans(fit, ~ env1, at = list(env1 = c(-1, 1)), species = 1L, type = "response")
-# marginaleffects::avg_slopes(fit, variables = "env1")
+# plot(effects::allEffects(fit)); marginaleffects::avg_slopes(fit, variables = "env1")
 ```
 
 ### 2. Opportunistic Spatiotemporal Site-Occupancy JSDM + Site-Split Validation
@@ -126,10 +126,10 @@ plot(fit, type = "phenology"); plot(fit, type = "trends")
 | [**autoGMF**](https://tomwenseleers.github.io/autoGMF/) | Unsupervised generalised matrix factorisation (PCA, GLM-PCA, Bregman NMF) | Fisher-calibrated automatic rank + Universal Inference |
 | [**autoGTF**](https://tomwenseleers.github.io/autoGTF/) | Generalised multi-way tensor factorisation (CP, Tucker, NTF, shape constraints) | Injective-norm automatic rank + Universal Inference |
 | [**autoGRRR**](https://tomwenseleers.github.io/autoGRRR/) | Supervised GLM reduced-rank regression & generalised redundancy analysis | Fisher-calibrated automatic rank + Universal Inference |
-| [**autoSelect**](https://tomwenseleers.github.io/autoSelect/) | Best subset & group selection for GLMs, GLS, GEE, and GWAS | Penalised deviance + FWER/FDR & selective inference |
+| [**autoGLM**](https://tomwenseleers.github.io/autoGLM/) | Best subset & group selection for GLMs, GLMMs, GLS, GEE, and GWAS | Penalised deviance + FWER/FDR & selective inference |
 | [**autoCluster**](https://tomwenseleers.github.io/autoCluster/) | Exponential-family mixture clustering, sparse Bregman X-e-means & admixture | Automatic $K$ selection + Universal & thinning inference |
 | [**autoJSDM**](https://tomwenseleers.github.io/autoJSDM/) | Standard & opportunistic spatiotemporal site-occupancy JSDMs | GH waterbody REs + L-BFGS + Schur/Louis CIs & site-split validation |
 
 ## Acknowledgements
 
-Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.

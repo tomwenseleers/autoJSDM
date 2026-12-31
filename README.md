@@ -19,7 +19,7 @@
 
 - `autoJSDM/` — R/C++17 OpenMP package source, tests (`testthat`), and vignettes
 - `benchmarks/` — Reproducible adversarial simulation (`01_coverage_and_bias.R`) and Flanders Odonata (`02_flanders_odonata.R`) benchmarks & figures
-- `autoJSDM-paper/` — *Methods in Ecology and Evolution* formatted manuscript PDF (`autoJSDM.pdf`) and LaTeX source (`source/`)
+- `autoJSDM-paper/` — Preliminary manuscript draft (potential target journal: *Methods in Ecology and Evolution*, `autoJSDM.pdf`) and LaTeX source (`source/`)
 - `docs/` — Generated `pkgdown` documentation website
 
 ## Installation
@@ -28,8 +28,8 @@
 remotes::install_github("tomwenseleers/autoJSDM", subdir = "autoJSDM")
 ```
 
-See the [online documentation website](https://tomwenseleers.github.io/autoJSDM/) for full tutorials, API reference, `emmeans` / `marginaleffects` / `DHARMa` S3 interoperability, and benchmark vignettes.
+See the [online documentation website](https://tomwenseleers.github.io/autoJSDM/) for full tutorials, API reference, `emmeans` / `marginaleffects` / `effects` / `DHARMa` S3 interoperability, and benchmark vignettes.
 
 ## Acknowledgements
 
-Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.

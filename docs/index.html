@@ -194,9 +194,9 @@
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"occupancy"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"traits"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Native emmeans, marginaleffects &amp; DHARMa interoperability</span></span>
+<span><span class="co"># Native emmeans, marginaleffects, effects &amp; DHARMa interoperability</span></span>
 <span><span class="co"># emmeans::emmeans(fit, ~ env1, at = list(env1 = c(-1, 1)), species = 1L, type = "response")</span></span>
-<span><span class="co"># marginaleffects::avg_slopes(fit, variables = "env1")</span></span></code></pre></div>
+<span><span class="co"># plot(effects::allEffects(fit)); marginaleffects::avg_slopes(fit, variables = "env1")</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="id_2-opportunistic-spatiotemporal-site-occupancy-jsdm--site-split-validation">2. Opportunistic Spatiotemporal Site-Occupancy JSDM + Site-Split Validation<a class="anchor" aria-label="anchor" href="#id_2-opportunistic-spatiotemporal-site-occupancy-jsdm--site-split-validation"></a>
@@ -266,8 +266,8 @@
 <td align="left">Fisher-calibrated automatic rank + Universal Inference</td>
 </tr>
 <tr>
-<td align="left"><a href="https://tomwenseleers.github.io/autoSelect/" class="external-link"><strong>autoSelect</strong></a></td>
-<td align="left">Best subset &amp; group selection for GLMs, GLS, GEE, and GWAS</td>
+<td align="left"><a href="https://tomwenseleers.github.io/autoGLM/" class="external-link"><strong>autoGLM</strong></a></td>
+<td align="left">Best subset &amp; group selection for GLMs, GLMMs, GLS, GEE, and GWAS</td>
 <td align="left">Penalised deviance + FWER/FDR &amp; selective inference</td>
 </tr>
 <tr>
@@ -286,7 +286,7 @@
 <div class="section level2">
 <h2 id="acknowledgements">Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>
 </h2>
-<p>Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors’ own, and the authors take full responsibility for the work presented here.</p>
+<p>Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the author’s own, and the author takes full responsibility for the work presented here.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
