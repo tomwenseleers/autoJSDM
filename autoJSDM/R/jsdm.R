@@ -354,8 +354,10 @@ jsdm <- function(Y, X = NULL, family = "binomial",
                  n_outer_reml = 3L, tol = 1e-6, ncores = NULL,
                  verbose = FALSE, ...) {
   ic <- match.arg(ic)
-  if (is.null(ncores)) ncores <- max(1L, parallel::detectCores(logical = TRUE) %/% 2L)
+  if (is.null(ncores)) ncores <- .hpc_available_cores()
   ncores <- max(1L, as.integer(ncores))
+  .prev_thr <- .hpc_with_threads(blas = .hpc_blas_cap(ncores), openmp = ncores)
+  on.exit(.hpc_restore_threads(.prev_thr), add = TRUE)
 
   is_occ <- inherits(Y, "autoJSDM_data") || !is.null(site) ||
     (is.list(Y) && !is.data.frame(Y) && !is.null(Y$any_seen))

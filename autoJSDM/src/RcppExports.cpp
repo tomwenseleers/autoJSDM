@@ -10,6 +10,18 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// hpc_threads_cpp
+Rcpp::List hpc_threads_cpp(int blas, int openmp);
+RcppExport SEXP _autoJSDM_hpc_threads_cpp(SEXP blasSEXP, SEXP openmpSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type blas(blasSEXP);
+    Rcpp::traits::input_parameter< int >::type openmp(openmpSEXP);
+    rcpp_result_gen = Rcpp::wrap(hpc_threads_cpp(blas, openmp));
+    return rcpp_result_gen;
+END_RCPP
+}
 // occ_estep_cpp
 Rcpp::List occ_estep_cpp(Rcpp::IntegerMatrix any_seen, Rcpp::NumericMatrix Y, Rcpp::IntegerVector start_v, Rcpp::IntegerVector end_v, Rcpp::NumericMatrix eta_occ, Rcpp::NumericMatrix eta_det, int ncores);
 RcppExport SEXP _autoJSDM_occ_estep_cpp(SEXP any_seenSEXP, SEXP YSEXP, SEXP start_vSEXP, SEXP end_vSEXP, SEXP eta_occSEXP, SEXP eta_detSEXP, SEXP ncoresSEXP) {
@@ -322,6 +334,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_autoJSDM_hpc_threads_cpp", (DL_FUNC) &_autoJSDM_hpc_threads_cpp, 2},
     {"_autoJSDM_occ_estep_cpp", (DL_FUNC) &_autoJSDM_occ_estep_cpp, 7},
     {"_autoJSDM_occ_intercept_newton_cpp", (DL_FUNC) &_autoJSDM_occ_intercept_newton_cpp, 14},
     {"_autoJSDM_penalised_glm_cols_cpp", (DL_FUNC) &_autoJSDM_penalised_glm_cols_cpp, 13},
