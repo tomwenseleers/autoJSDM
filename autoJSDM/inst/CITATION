@@ -1,0 +1,19 @@
+citHeader("To cite autoJSDM in publications, please cite the R package and/or the accompanying preliminary manuscript draft:")
+
+bibentry(
+  bibtype = "Manual",
+  title   = paste(meta$Package, meta$Title, sep = ": "),
+  author  = person("Tom", "Wenseleers"),
+  year    = "2027",
+  note    = paste("R package version", meta$Version),
+  url     = "https://tomwenseleers.github.io/autoJSDM/"
+)
+
+bibentry(
+  bibtype      = "Misc",
+  title        = "autoJSDM: Fast Frequentist Generalised and Opportunistic Joint Species Distribution Modelling",
+  author       = person("Tom", "Wenseleers"),
+  year         = "2027",
+  howpublished = "Preliminary manuscript draft, KU Leuven",
+  url          = "https://github.com/tomwenseleers/autoJSDM/blob/main/autoJSDM-paper/autoJSDM.pdf"
+)

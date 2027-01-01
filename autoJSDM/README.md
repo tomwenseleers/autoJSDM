@@ -130,6 +130,40 @@ plot(fit, type = "phenology"); plot(fit, type = "trends")
 | [**autoCluster**](https://tomwenseleers.github.io/autoCluster/) | Exponential-family mixture clustering, sparse Bregman X-e-means & admixture | Automatic $K$ selection + Universal & thinning inference |
 | [**autoJSDM**](https://tomwenseleers.github.io/autoJSDM/) | Standard & opportunistic spatiotemporal site-occupancy JSDMs | GH waterbody REs + L-BFGS + Schur/Louis CIs & site-split validation |
 
+## Citation
+
+To cite **autoJSDM** in publications, please use the software citation and/or the accompanying preliminary manuscript draft (also available via `citation("autoJSDM")` in R and on the [Authors and Citation](https://tomwenseleers.github.io/autoJSDM/authors.html#citation) page):
+
+**Author(s):** Tom Wenseleers (KU Leuven)
+
+**R package:**
+
+> Wenseleers T (2027). *autoJSDM: Fast Generalised and Opportunistic Joint Species Distribution Modelling*. R package version 0.2.0, <https://tomwenseleers.github.io/autoJSDM/>.
+
+```bibtex
+@Manual{autojsdm_pkg,
+  title  = {autoJSDM: Fast Generalised and Opportunistic Joint Species Distribution Modelling},
+  author = {Tom Wenseleers},
+  year   = {2027},
+  note   = {R package version 0.2.0},
+  url    = {https://tomwenseleers.github.io/autoJSDM/}
+}
+```
+
+**Preliminary manuscript draft (tentative title):**
+
+> Wenseleers T (2027). *autoJSDM: Fast Frequentist Generalised and Opportunistic Joint Species Distribution Modelling*. Preliminary manuscript draft, KU Leuven. Available at <https://github.com/tomwenseleers/autoJSDM/blob/main/autoJSDM-paper/autoJSDM.pdf>.
+
+```bibtex
+@Misc{autojsdm_paper,
+  title        = {autoJSDM: Fast Frequentist Generalised and Opportunistic Joint Species Distribution Modelling},
+  author       = {Tom Wenseleers},
+  year         = {2027},
+  howpublished = {Preliminary manuscript draft, KU Leuven},
+  url          = {https://github.com/tomwenseleers/autoJSDM/blob/main/autoJSDM-paper/autoJSDM.pdf}
+}
+```
+
 ## Acknowledgements
 
 Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.
